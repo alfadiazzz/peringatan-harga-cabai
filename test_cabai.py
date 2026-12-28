@@ -283,3 +283,32 @@ def test_tanggal_tidak_beririsan_ditolak():
 def test_putusan_selisih_nol_atau_negatif_selalu_kalah():
     assert putusan(0.0, 0.01, 8) == "kalah" and putusan(-0.1, 0.01, 8) == "kalah"
     assert putusan(-0.1, 0.01, 7) == "belum cukup data"
+
+from latih import *
+
+def test_jarak_aman_enam_hari():
+    tabel = buat_tabel(pasar(), LEBARAN)
+    awal_2024 = tabel.loc[tabel["tanggal"] >= "2024-01-01", "posisi"].min()
+    belajar = data_belajar(tabel, "2024-01-01")
+    assert belajar["posisi"].max() == awal_2024 - 7
+    assert belajar["label"].notna().all() and not belajar["janggal"].any()
+
+def test_pilih_ambang():
+    assert pilih_ambang([0, 0, 1, 1], [0.1, 0.4, 0.35, 0.8]) == 0.35
+
+@pytest.mark.parametrize("nama", PESERTA)
+def test_semua_peserta_tahan_bahan_kosong(nama):
+    tabel = buat_tabel(pasar(), LEBARAN); tabel["label"] = (tabel["posisi"] % 4 == 0) * 1.0
+    tebak = tabel.query("provinsi == @JATIM").tail(20).copy(); tebak.loc[:, "ub_5"] = np.nan
+    skor = beri_skor(nama, data_belajar(tabel, "2024-01-01"), tebak)
+    assert len(skor) == 20 and not np.isnan(skor).any()
+
+def test_ujian_menolak_tanpa_kunci_atau_kalau_sudah_dijalankan(tmp_path):
+    # harga sengaja tidak ada: penolakan harus terjadi sebelum data dibaca
+    with pytest.raises(SystemExit, match="kunci.json"):
+        ujian(tmp_path, tmp_path / "tidak_ada.csv")
+    (tmp_path / "kunci.json").write_text("{}")
+    (tmp_path / "ujian.csv").write_text("lama")
+    with pytest.raises(SystemExit, match="sekali"):
+        ujian(tmp_path, tmp_path / "tidak_ada.csv")
+    assert (tmp_path / "ujian.csv").read_text() == "lama"

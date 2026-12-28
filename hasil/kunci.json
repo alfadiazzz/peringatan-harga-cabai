@@ -1,0 +1,15 @@
+{
+  "ambang": {
+    "tidak_pernah": 0.5,
+    "selalu": 0.5,
+    "kalender": 0.07196468620506861,
+    "sudah_naik": 0.07,
+    "lr_jatim": 0.07468907241148681,
+    "gb_jatim": 0.0051767026000629325,
+    "lr_semua": 0.09771127932071696,
+    "gb_semua": 0.10538533288542891
+  },
+  "model_utama": "lr_semua",
+  "lawan_semua": "sudah_naik",
+  "lawan_tenang": "kalender"
+}
