@@ -78,3 +78,67 @@ def test_baca_harga_membuang_kolom_bukan_provinsi(tmp_path):
 def test_pilih_provinsi_tanpa_jawa_timur_ditolak():
     with pytest.raises(ValueError, match="Jawa Timur"):
         pilih_provinsi(deret(100, 100, 100))
+
+def pasar(n=400):
+    acak = np.random.default_rng(1).normal(0, 0.03, (n, 3))
+    return pd.DataFrame(100 * np.exp(acak.cumsum(0)), columns=[JATIM, "Bali", "Jawa Tengah"],
+                        index=pd.bdate_range("2023-01-02", periods=n, name="tanggal"))
+
+LEBARAN = [pd.Timestamp("2023-04-22"), pd.Timestamp("2024-04-10")]
+
+def test_masa_depan_tidak_bocor():
+    h = pasar(); t = h.index[300]
+    ubah = h.copy(); ubah.loc[ubah.index > t] *= 3
+    kolom = ["tanggal", "provinsi", *SENDIRI, *LAIN, *KALENDER, "tenang"]
+    a, b = (x.loc[x["tanggal"] <= t, kolom] for x in (buat_tabel(h, LEBARAN), buat_tabel(ubah, LEBARAN)))
+    pd.testing.assert_frame_equal(a, b)
+
+def test_harga_janggal_baru_dibersihkan_besoknya():
+    h = pasar(); h[JATIM] = 100.0 + np.arange(len(h)) % 2; h.iloc[300, 0] = 200
+    j = buat_tabel(h, LEBARAN).query("provinsi == @JATIM").set_index("posisi")
+    assert j.loc[300, "ub_1"] > 0.9 and abs(j.loc[301, "ub_1"]) < 0.02
+    assert abs(j.loc[305, "ub_5"]) < 0.02 and j.loc[300, "janggal"]
+
+def test_libur_panjang_tidak_memakai_harga_basi():
+    h = pasar(); h.iloc[300:308] = np.nan
+    j = buat_tabel(h, LEBARAN).query("provinsi == @JATIM").set_index("posisi")
+    assert 303 not in j.index and np.isnan(j.loc[308, "ub_1"])
+
+def test_tenang_dua_arah():
+    h = pasar(); h[JATIM] = 100.0 + np.arange(len(h)) % 2; h.iloc[300:, 0] *= 0.7
+    j = buat_tabel(h, LEBARAN).query("provinsi == @JATIM").set_index("posisi")
+    assert j.loc[299, "tenang"] and not j.loc[301, "tenang"]
+
+def test_bahan_sama_walau_tabel_dipotong_di_hari_t():
+    # harga janggal di hari 300 semua provinsi: hari t tidak boleh tahu apa pun tentang t+1
+    h = pasar(); h.iloc[300] *= 2
+    kolom = ["posisi", "provinsi", *SENDIRI, *LAIN, *KALENDER, "tenang"]
+    penuh = buat_tabel(h, LEBARAN)[kolom]
+    for t in (299, 300, 301, 305):
+        potong = buat_tabel(h.iloc[:t + 1], LEBARAN)[kolom]
+        pd.testing.assert_frame_equal(penuh[penuh["posisi"] <= t].reset_index(drop=True), potong)
+
+def test_bahan_provinsi_lain_tanpa_diri_sendiri():
+    h = pasar(30)
+    h.columns = [JATIM, "Bali", "Aceh"]
+    for p in h:
+        h[p] = 100.0 + np.arange(30) % 5                     # pola 5 hari: ub_5 = 0
+    h.iloc[20:, 1] *= 1.1                                    # Bali naik tepat 10%
+    j = buat_tabel(h, []).query("posisi == 20").set_index("provinsi")
+    assert j.loc[JATIM, "nasional_5"] == pytest.approx(0.05) and j.loc[JATIM, "bagian_naik"] == 0.5
+    assert j.loc[JATIM, "wilayah_5"] == pytest.approx(0.10)
+    assert j.loc["Bali", "bagian_naik"] == 0 and np.isnan(j.loc["Aceh", "wilayah_5"])
+    sendirian = buat_tabel(h[[JATIM]], [])
+    assert sendirian[LAIN].isna().all().all()
+
+def test_jarak_hari_raya():
+    h = pasar()
+    j = buat_tabel(h, LEBARAN).query("provinsi == @JATIM").set_index("tanggal")
+    assert j.loc["2023-04-21", "ke_idulfitri"] == 1 and j.loc["2023-04-24", "sejak_idulfitri"] == 2
+    assert j.loc["2023-01-02", "ke_idulfitri"] == 60 and j.loc["2023-01-02", "sejak_idulfitri"] == 60
+    assert j.loc["2023-01-02", "sejak_natal"] == 8 and j.loc["2023-12-25", "ke_natal"] == 0
+    assert j.loc["2023-12-25", "sejak_natal"] == 0
+
+def test_provinsi_tanpa_wilayah_ditolak():
+    with pytest.raises(ValueError, match="Antah"):
+        buat_tabel(pasar().assign(Antah=pasar()["Bali"]), LEBARAN)
