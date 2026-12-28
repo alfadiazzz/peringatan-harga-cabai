@@ -1,0 +1,17 @@
+peserta,bagian,f1,benar,peringatan,lonjakan
+tidak_pernah,semua,0.0,0,0,76
+tidak_pernah,tenang,0.0,0,0,16
+selalu,semua,0.25894378194207834,76,511,76
+selalu,tenang,0.21333333333333335,16,134,16
+kalender,semua,0.25894378194207834,76,511,76
+kalender,tenang,0.21333333333333335,16,134,16
+sudah_naik,semua,0.3017241379310345,35,156,76
+sudah_naik,tenang,0.0,0,0,16
+lr_jatim,semua,0.33653846153846156,70,340,76
+lr_jatim,tenang,0.28,14,84,16
+gb_jatim,semua,0.3185378590078329,61,307,76
+gb_jatim,tenang,0.22807017543859648,13,98,16
+lr_semua,semua,0.36134453781512604,43,162,76
+lr_semua,tenang,0.3829787234042553,9,31,16
+gb_semua,semua,0.3568075117370892,38,137,76
+gb_semua,tenang,0.36363636363636365,8,28,16

@@ -1,0 +1,145 @@
+{
+  "episode": 14,
+  "episode_tenang": 7,
+  "semua": {
+    "selisih": 0.05962039988409157,
+    "bawah": -0.03549300729907346,
+    "atas": 0.15911728316279442,
+    "putusan": "belum terbukti"
+  },
+  "tenang": {
+    "selisih": 0.16964539007092197,
+    "bawah": -0.043524226281075565,
+    "atas": 0.3470911350775937,
+    "putusan": "belum cukup data"
+  },
+  "hemat": {
+    "tidak_pernah": {
+      "5%": {
+        "persen": 0.0
+      },
+      "10%": {
+        "persen": 0.0
+      },
+      "20%": {
+        "persen": 0.0
+      }
+    },
+    "selalu": {
+      "5%": {
+        "persen": -3.9
+      },
+      "10%": {
+        "persen": -8.6
+      },
+      "20%": {
+        "persen": -19.6
+      }
+    },
+    "kalender": {
+      "5%": {
+        "persen": -3.9
+      },
+      "10%": {
+        "persen": -8.6
+      },
+      "20%": {
+        "persen": -19.6
+      }
+    },
+    "sudah_naik": {
+      "5%": {
+        "persen": -0.9
+      },
+      "10%": {
+        "persen": -3.1
+      },
+      "20%": {
+        "persen": -8.2
+      }
+    },
+    "lr_jatim": {
+      "5%": {
+        "persen": -2.2
+      },
+      "10%": {
+        "persen": -5.7
+      },
+      "20%": {
+        "persen": -13.9
+      }
+    },
+    "gb_jatim": {
+      "5%": {
+        "persen": -2.0
+      },
+      "10%": {
+        "persen": -5.4
+      },
+      "20%": {
+        "persen": -13.5
+      }
+    },
+    "lr_semua": {
+      "5%": {
+        "persen": -1.1
+      },
+      "10%": {
+        "persen": -3.0
+      },
+      "20%": {
+        "persen": -7.5
+      }
+    },
+    "gb_semua": {
+      "5%": {
+        "persen": -0.3
+      },
+      "10%": {
+        "persen": -1.7
+      },
+      "20%": {
+        "persen": -5.2
+      }
+    }
+  },
+  "batas_atas": {
+    "5%": {
+      "persen": 2.9
+    },
+    "10%": {
+      "persen": 1.6
+    },
+    "20%": {
+      "persen": 0.5
+    }
+  },
+  "terlambat": 5,
+  "kecocokan": [
+    {
+      "jumlah": 458,
+      "rata_peluang": 0.075,
+      "kenyataan": 0.138
+    },
+    {
+      "jumlah": 43,
+      "rata_peluang": 0.28,
+      "kenyataan": 0.233
+    },
+    {
+      "jumlah": 10,
+      "rata_peluang": 0.457,
+      "kenyataan": 0.3
+    },
+    {
+      "jumlah": 0,
+      "rata_peluang": null,
+      "kenyataan": null
+    },
+    {
+      "jumlah": 0,
+      "rata_peluang": null,
+      "kenyataan": null
+    }
+  ]
+}
