@@ -30,7 +30,7 @@ def tandai_janggal(harga: pd.DataFrame) -> pd.DataFrame:
     sebelum, sesudah = harga.shift(1), harga.shift(-1)
     a, b = harga / sebelum - 1, harga / sesudah - 1
     searah = ((a > 0.25) & (b > 0.25)) | ((a < -0.25) & (b < -0.25))
-    return searah & ((sesudah / sebelum - 1).abs() <= 0.10)
+    return searah & ((sesudah / sebelum - 1).abs() <= 0.10 + 1e-9)
 
 
 def harga_wajar(harga: pd.DataFrame) -> pd.DataFrame:

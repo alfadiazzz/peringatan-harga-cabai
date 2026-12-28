@@ -39,6 +39,8 @@ def deret(*nilai, awal="2024-01-01"):
 def test_janggal_hanya_sehari_yang_kembali():
     assert tandai_janggal(deret(20000, 10000, 20000))[JATIM].tolist() == [False, True, False]
     assert not tandai_janggal(deret(100, 140, 145))[JATIM].any()
+    # tetangga berselisih tepat 10% masih dihitung
+    assert tandai_janggal(deret(50000, 70000, 55000))[JATIM].tolist() == [False, True, False]
 
 def test_label_tepat_20_persen_dan_ujung_data():
     label, naik = buat_label(deret(100, 100, 100, 120, *[100] * 8))
@@ -49,6 +51,10 @@ def test_label_tepat_20_persen_dan_ujung_data():
 def test_label_mengabaikan_harga_janggal():
     label, _ = buat_label(deret(100, 100, 100, 200, *[100] * 8))
     assert label[JATIM].iloc[:6].tolist() == [0] * 6
+
+def test_label_dasar_harga_wajar_saat_harga_t_janggal():
+    label, _ = buat_label(deret(100, 100, 50, *[100] * 9))
+    assert label[JATIM].iloc[2] == 0
 
 def test_label_kosong_saat_libur_panjang():
     n = np.nan
