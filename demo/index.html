@@ -176,7 +176,7 @@ tulis("putusan", {
   "kalah": "Model kalah dari aturan sederhana.",
   "belum cukup data": "Datanya belum cukup untuk menyimpulkan.",
 }[D.putusan]);
-tulis("hemat", `Dalam simulasi warung dengan 10% cabai busuk, mengikuti saran ini ${angka(Math.abs(D.hemat_persen), 1)}% ` +
+tulis("hemat", `Dalam simulasi warung, kalau 10% cabai yang disimpan busuk, mengikuti saran ini ${angka(Math.abs(D.hemat_persen), 1)}% ` +
   `lebih ${D.hemat_persen < 0 ? "mahal" : "hemat"} daripada belanja harian.`);
 
 tampil(D.contoh.benar ?? D.hari.at(-1).t);
