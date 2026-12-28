@@ -23,7 +23,6 @@ PESERTA = ["tidak_pernah", "selalu", "kalender", "sudah_naik",
            "lr_jatim", "gb_jatim", "lr_semua", "gb_semua"]
 TAHUN_LATIHAN = [2021, 2022, 2023, 2024]
 KOLOM = ["tanggal", "label", "kenaikan", "tenang", "janggal", "ub_5"]
-DESIMAL = {f"skor_{p}": 3 for p in PESERTA} | {"kenaikan": 2, "ub_5": 2, "skor_sudah_naik": 2}
 
 
 def data_belajar(tabel: pd.DataFrame, batas: str) -> pd.DataFrame:
@@ -69,13 +68,18 @@ def _beri_siaga(hasil: pd.DataFrame, ambang: dict) -> pd.DataFrame:
     return hasil.assign(**{f"siaga_{p}": hasil[f"skor_{p}"] >= ambang[p] for p in PESERTA})
 
 
-def _tulis(hasil: pd.DataFrame, berkas: Path) -> None:
+def _tulis(hasil: pd.DataFrame, berkas: Path, model: str) -> None:
     """Rasio harga dan skor dibulatkan: harga kelipatan Rp50, jadi angka yang teliti membuka harga aslinya.
+
+    Skor selain model utama tidak ditulis, karena bisa dipakai menghitung balik harga.
 
     Kolom siaga_* dihitung dari skor asli; jangan dihitung ulang dari skor yang sudah dibulatkan.
     """
+    utama = f"skor_{model}"
+    hasil = hasil.drop(columns=[k for k in hasil if k.startswith("skor_") and k != utama])
     # + 0 mengubah -0.0 menjadi 0.0
-    hasil.assign(**{k: hasil[k].round(d) + 0 for k, d in DESIMAL.items()}).to_csv(berkas, index=False)
+    hasil.assign(**{k: hasil[k].round(d) + 0 for k, d in (("kenaikan", 2), ("ub_5", 2), (utama, 3))}
+                 ).to_csv(berkas, index=False)
 
 
 def _baca_tabel(data, sampai=None) -> pd.DataFrame:
@@ -109,7 +113,7 @@ def latihan(folder="hasil", data="data/harga.csv") -> None:
              "lawan_tenang": terbaik(["selalu", "kalender"], tenang)}
 
     folder.mkdir(exist_ok=True)
-    _tulis(hasil, folder / "latihan.csv")
+    _tulis(hasil, folder / "latihan.csv", kunci["model_utama"])
     (folder / "kunci.json").write_text(json.dumps(kunci, indent=2, allow_nan=False) + "\n")
 
     for bagian, isi in (("semua hari", berlabel), ("hari tenang", tenang)):
@@ -125,9 +129,9 @@ def ujian(folder="hasil", data="data/harga.csv") -> None:
         raise SystemExit(f"{folder}/kunci.json belum ada: jalankan 'latih.py latihan' dulu")
     if (folder / "ujian.csv").exists():
         raise SystemExit(f"{folder}/ujian.csv sudah ada: ujian hanya boleh dijalankan sekali")
-    ambang = json.loads((folder / "kunci.json").read_text())["ambang"]
+    kunci = json.loads((folder / "kunci.json").read_text())
     hasil = _skor_semua(_baca_tabel(data), AWAL_UJI, AKHIR_UJI)
-    _tulis(_beri_siaga(hasil, ambang), folder / "ujian.csv")
+    _tulis(_beri_siaga(hasil, kunci["ambang"]), folder / "ujian.csv", kunci["model_utama"])
     print(f"Ujian selesai: {len(hasil)} hari ditulis ke {folder}/ujian.csv")
 
 

@@ -324,9 +324,12 @@ def dibulatkan(nilai, desimal):
     assert len(x) and (x == x.round(desimal)).all()
 
 def periksa_hasil(folder):
+    utama = json.loads((folder / "kunci.json").read_text())["model_utama"]
     for nama in ("latihan.csv", "ujian.csv"):
         u = pd.read_csv(folder / nama)
-        dibulatkan(u[["kenaikan", "ub_5", "skor_sudah_naik"]], 2)
+        dibulatkan(u[["kenaikan", "ub_5"]], 2)
+        # skor peserta lain, digabung dengan satu harga yang diketahui, membuka harga harian
+        assert list(u.filter(like="skor_")) == [f"skor_{utama}"]
         dibulatkan(u.filter(like="skor_"), 3)
     dibulatkan(pd.read_csv(folder / "episode.csv")["kenaikan"], 0)
     teks = (folder / "ringkasan.json").read_text()
@@ -461,9 +464,10 @@ def test_angka_yang_diunggah_dibulatkan():
     dibulatkan([d["hemat_persen"]], 1)
 
 def test_peringatan_dan_skor_sesuai_ambang_terkunci():
-    u, ambang = baca_hasil("ujian.csv"), baca_json("kunci.json")["ambang"]
-    for p, a in ambang.items():
-        siaga, nilai_skor = u[f"siaga_{p}"], u[f"skor_{p}"]
+    u, kunci = baca_hasil("ujian.csv"), baca_json("kunci.json")
+    utama = kunci["model_utama"]
+    for p, nilai_skor in ((utama, u[f"skor_{utama}"]), ("sudah_naik", u["ub_5"])):
+        siaga, a = u[f"siaga_{p}"], kunci["ambang"][p]
         # skor disimpan setelah dibulatkan: di dekat ambang, nilai aslinya bisa di bawah atau di atas
         pasti = (nilai_skor - a).abs() > (0.005 if p == "sudah_naik" else 0.0005) + 1e-9
         assert (siaga == (nilai_skor >= a))[pasti].all(), p
