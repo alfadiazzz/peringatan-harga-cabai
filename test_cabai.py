@@ -389,6 +389,10 @@ def test_isi_demo():
     assert d["ambang"] == 0.5 and d["ambang_aturan"] == 0.07
     assert d["putusan"] == "kalah" and d["hemat_persen"] == -3.0
 
+def test_isi_demo_tidak_membulatkan_dua_kali():
+    d = isi_demo(ujian_demo().assign(skor_gb_semua=0.034981), KUNCI_DEMO, RINGKASAN_DEMO)
+    assert d["hari"][0]["p"] == 0.034981          # 0.035 akan tampil 4%, bukan 3%
+
 def test_isi_demo_contoh_yang_tidak_ada_bernilai_none():
     d = isi_demo(ujian_demo().assign(siaga_gb_semua=0), KUNCI_DEMO, RINGKASAN_DEMO)
     assert d["contoh"] == {"benar": None, "salah": None, "terlewat": "2025-01-02"}

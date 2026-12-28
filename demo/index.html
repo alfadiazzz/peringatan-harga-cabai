@@ -22,6 +22,8 @@ body {
 main { max-width: 37rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
 h1 { font-size: 1.25rem; line-height: 1.35; font-weight: 600; text-wrap: balance; }
 
+.asal { margin-top: .5rem; text-wrap: balance; }
+
 .pilih { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: .75rem 2rem; }
 .baris { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 input, button {
@@ -55,6 +57,7 @@ button[aria-pressed="true"] { border-color: var(--teks); box-shadow: inset 0 0 0
 <body>
 <main>
   <h1>Bisakah lonjakan harga cabai diperingatkan seminggu sebelumnya?</h1>
+  <p class="redup asal">Cabai rawit merah di pasar tradisional, rata-rata Provinsi Jawa Timur.</p>
 
   <div class="pilih">
     <div class="baris">
@@ -173,7 +176,7 @@ tulis("putusan", {
   "kalah": "Model kalah dari aturan sederhana.",
   "belum cukup data": "Datanya belum cukup untuk menyimpulkan.",
 }[D.putusan]);
-tulis("hemat", `Dalam simulasi warung, mengikuti saran ini ${angka(Math.abs(D.hemat_persen), 1)}% ` +
+tulis("hemat", `Dalam simulasi warung dengan 10% cabai busuk, mengikuti saran ini ${angka(Math.abs(D.hemat_persen), 1)}% ` +
   `lebih ${D.hemat_persen < 0 ? "mahal" : "hemat"} daripada belanja harian.`);
 
 tampil(D.contoh.benar ?? D.hari.at(-1).t);

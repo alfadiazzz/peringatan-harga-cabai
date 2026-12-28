@@ -12,7 +12,7 @@ def isi_demo(ujian: pd.DataFrame, kunci: dict, ringkasan: dict) -> dict:
     siaga, lonjakan = u[f"siaga_{model}"] == 1, u["label"] == 1
 
     def rasio(nilai):
-        return None if pd.isna(nilai) else round(float(nilai), 4)
+        return None if pd.isna(nilai) else round(float(nilai), 6)
 
     def contoh(mask, urutan):
         return f"{u.loc[u.loc[mask, urutan].idxmax(), 'tanggal']:%Y-%m-%d}" if mask.any() else None
