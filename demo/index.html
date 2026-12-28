@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bisakah lonjakan harga cabai diperingatkan seminggu sebelumnya?</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --latar: #f1f1ee; --teks: #111110; --redup: #6b6b66; --garis: #d8d8d3; --aksen: #3f5a00; --awas: #a3200f;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --latar: #0a0a0a; --teks: #f2f0ea; --redup: #8a8a85; --garis: #262624; --aksen: #d6ff3f; --awas: #ff6b57; }
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body {
+  background: var(--latar); color: var(--teks);
+  font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 37rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+h1 { font-size: 1.25rem; line-height: 1.35; font-weight: 600; text-wrap: balance; }
+
+.pilih { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: .75rem 2rem; }
+.baris { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+input, button {
+  min-height: 2.75rem; padding: 0 .875rem; font: inherit; color: inherit;
+  background: transparent; border: 1px solid var(--redup); border-radius: 4px;
+}
+button { cursor: pointer; }
+button:hover, input:hover { border-color: var(--teks); }
+button[aria-pressed="true"] { border-color: var(--teks); box-shadow: inset 0 0 0 1px var(--teks); }
+:focus-visible { outline: 3px solid var(--aksen); outline-offset: 3px; }
+
+.status { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--garis); }
+.redup { color: var(--redup); }
+.besar { font-size: clamp(2rem, 1.3rem + 3vw, 2.75rem); line-height: 1.12; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+.status .besar { margin: .5rem 0 1.25rem; }
+.awas { color: var(--awas); }
+.saran { margin-top: 1rem; font-weight: 600; }
+
+#lihat { margin-top: 1.75rem; padding: 0 1.25rem; font-weight: 600; background: var(--aksen); border-color: var(--aksen); color: var(--latar); }
+#lihat[aria-expanded="true"] { background: transparent; color: var(--teks); border-color: var(--redup); }
+#hasil .besar { padding-top: 1.75rem; animation: muncul .35s ease-out; }
+@keyframes muncul { from { opacity: 0; transform: translateY(.5rem); } }
+@media (prefers-reduced-motion: reduce) { #hasil .besar { animation: none; } }
+.batasan { margin-top: 1.75rem; }
+
+.ringkasan { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--garis); }
+.ringkasan p { text-wrap: pretty; }
+.ringkasan p + p { margin-top: .75rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bisakah lonjakan harga cabai diperingatkan seminggu sebelumnya?</h1>
+
+  <div class="pilih">
+    <div class="baris">
+      <label for="tanggal">Pilih tanggal:</label>
+      <input type="date" id="tanggal">
+    </div>
+    <div class="baris" role="group" aria-labelledby="label-contoh">
+      <span id="label-contoh">Contoh:</span>
+      <button type="button" data-contoh="benar">Benar</button>
+      <button type="button" data-contoh="salah">Salah</button>
+      <button type="button" data-contoh="terlewat">Terlewat</button>
+    </div>
+  </div>
+
+  <div class="status" aria-live="polite" aria-atomic="true">
+    <p class="redup" id="hari"></p>
+    <p class="besar" id="siaga"></p>
+    <p id="lima"></p>
+    <p id="peluang"></p>
+    <p class="redup" id="ambang"></p>
+    <p class="saran" id="saran"></p>
+  </div>
+
+  <button type="button" id="lihat" aria-expanded="false" aria-controls="hasil">Lihat yang terjadi</button>
+  <div id="hasil" aria-live="polite"></div>
+  <p class="redup batasan">Harga ini rata-rata provinsi, bukan harga di satu pasar. Model bisa salah.</p>
+
+  <div class="ringkasan">
+    <p id="skor"></p>
+    <p id="aturan"></p>
+    <p id="putusan"></p>
+    <p id="hemat"></p>
+    <p class="redup">Sumber: PIHPS Nasional, Bank Indonesia</p>
+  </div>
+</main>
+
+<script src="data.js"></script>
+<script>
+const D = window.CABAI;
+const el = id => document.getElementById(id);
+const tulis = (id, teks) => { el(id).textContent = teks; };
+const angka = (x, desimal) => x.toLocaleString("id-ID", { minimumFractionDigits: desimal, maximumFractionDigits: desimal });
+const tanggalPanjang = iso => new Date(iso + "T00:00:00Z")
+  .toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+const AMBANG = Math.round(D.ambang * 100);
+
+// Persen bulat. Satu desimal kalau pembulatan akan menjadi 0% atau mencapai `batas` yang sebenarnya belum tercapai.
+function persen(rasio, batas = Infinity) {
+  const x = Math.abs(rasio) * 100, bulat = Math.round(x);
+  if (bulat >= batas) return angka(Math.min(Math.round(x * 10) / 10, batas - 0.1), 1) + "%";
+  return angka(x, bulat === 0 && x > 0 ? 1 : 0) + "%";
+}
+
+function lima(l) {
+  if (l === null) return "tidak ada data";
+  if (l === 0) return "tidak berubah";
+  return (l > 0 ? "naik " : "turun ") + persen(l);
+}
+
+function kejadian({ s, k, y }) {
+  if (y) return `Naik ${persen(k)}. ${s ? "Peringatan benar." : "Lonjakan ini terlewat."}`;
+  const naik = k > 0 ? `Paling tinggi naik ${persen(k, 20)}.` : "Harga tidak naik.";
+  return `${naik} ${s ? "Peringatan salah." : "Tidak ada lonjakan."}`;
+}
+
+let hari, diminta;
+
+function buka(ya) {
+  el("lihat").setAttribute("aria-expanded", ya);
+  el("hasil").replaceChildren();
+  if (!ya) return;
+  const p = document.createElement("p");
+  p.className = "besar";
+  p.textContent = kejadian(hari);
+  el("hasil").append(p);
+}
+
+function tampil(t) {
+  diminta = t;
+  hari = D.hari.findLast(h => h.t <= t) ?? D.hari[0];
+  el("tanggal").value = t;
+  tulis("hari", hari.t === t ? tanggalPanjang(t)
+    : `Tidak ada data pada ${tanggalPanjang(t)}. Menampilkan ${tanggalPanjang(hari.t)}.`);
+  tulis("siaga", hari.s ? "PERINGATAN: harga berisiko melonjak" : "Tidak ada peringatan");
+  el("siaga").classList.toggle("awas", hari.s === 1);
+  tulis("lima", `Lima hari terakhir: ${lima(hari.l)}`);
+  tulis("peluang", `Kemungkinan naik 20% atau lebih: ${persen(hari.p, hari.s ? Infinity : AMBANG)}`);
+  tulis("saran", hari.s ? "Saran: besok beli kebutuhan seminggu" : "Saran: belanja seperti biasa");
+  for (const b of document.querySelectorAll("[data-contoh]"))
+    b.setAttribute("aria-pressed", D.contoh[b.dataset.contoh] === t);
+  buka(false);
+}
+
+// Isian kosong atau tahun yang baru diketik sebagian ("0002") belum bisa dipakai.
+const lengkap = t => /^[12]\d{3}-\d\d-\d\d$/.test(t);
+const isian = el("tanggal");
+isian.min = D.hari[0].t;
+isian.max = D.hari.at(-1).t;
+isian.addEventListener("change", () => { if (lengkap(isian.value)) tampil(isian.value); });
+isian.addEventListener("blur", () => { if (!lengkap(isian.value)) isian.value = diminta; });
+
+for (const b of document.querySelectorAll("[data-contoh]")) {
+  b.hidden = !D.contoh[b.dataset.contoh];
+  b.addEventListener("click", () => tampil(D.contoh[b.dataset.contoh]));
+}
+el("lihat").addEventListener("click", () => buka(el("lihat").getAttribute("aria-expanded") === "false"));
+
+tulis("ambang", `Model memperingatkan mulai dari ${AMBANG}%.`);
+tulis("skor", `Selama 2025-2026: ${D.model.benar} dari ${D.model.peringatan} peringatan benar. ` +
+  `Aturan sederhana: ${D.aturan.benar} dari ${D.aturan.peringatan}.`);
+tulis("aturan", `Aturan sederhana memperingatkan kalau harga sudah naik minimal ${persen(D.ambang_aturan)} dalam 5 hari terakhir.`);
+tulis("putusan", {
+  "belum terbukti": "Model belum terbukti lebih baik dari aturan sederhana.",
+  "lebih baik": "Model lebih baik dari aturan sederhana.",
+  "kalah": "Model kalah dari aturan sederhana.",
+  "belum cukup data": "Datanya belum cukup untuk menyimpulkan.",
+}[D.putusan]);
+tulis("hemat", `Dalam simulasi warung, mengikuti saran ini ${angka(Math.abs(D.hemat_persen), 1)}% ` +
+  `lebih ${D.hemat_persen < 0 ? "mahal" : "hemat"} daripada belanja harian.`);
+
+tampil(D.contoh.benar ?? D.hari.at(-1).t);
+</script>
+</body>
+</html>

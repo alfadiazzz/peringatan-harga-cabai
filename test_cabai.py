@@ -2,6 +2,7 @@ import json, numpy as np, pandas as pd, pytest
 from ambil_data import gabung, simpan, ubah_jawaban
 from siapkan_data import *
 from nilai import *
+from buat_demo import isi_demo
 
 def test_ubah_jawaban():
     teks = json.dumps({"data": [
@@ -369,3 +370,35 @@ def test_terlambat_hanya_peringatan_benar_saat_harga_sudah_naik():
     skor, episode, r = nilai.nilai_ujian(u, kunci, harga)
     assert r["terlambat"] == 1          # hanya hari ke-2: besoknya sudah 130
     assert r["semua"]["putusan"] == "belum cukup data"
+
+def ujian_demo():
+    return pd.DataFrame({"tanggal": pd.bdate_range("2025-01-02", periods=5), "label": [1, 0, 1, 0, np.nan],
+        "kenaikan": [.3, .02, .25, -.01, np.nan], "ub_5": [.01, .02, np.nan, 0, 0],
+        "skor_gb_semua": [.7, .6, .1, .1, .1], "siaga_gb_semua": [1, 1, 0, 0, 0],
+        "siaga_sudah_naik": [0, 1, 0, 0, 0]})
+
+KUNCI_DEMO = {"model_utama": "gb_semua", "ambang": {"gb_semua": 0.5, "sudah_naik": 0.07}}
+RINGKASAN_DEMO = {"semua": {"putusan": "kalah"}, "hemat": {"gb_semua": {"10%": {"persen": -3.0}}}}
+
+def test_isi_demo():
+    d = isi_demo(ujian_demo(), KUNCI_DEMO, RINGKASAN_DEMO)
+    assert len(d["hari"]) == 4 and d["hari"][2]["l"] is None
+    assert d["contoh"] == {"benar": "2025-01-02", "salah": "2025-01-03", "terlewat": "2025-01-06"}
+    assert d["model"] == {"benar": 1, "peringatan": 2} and d["aturan"] == {"benar": 0, "peringatan": 1}
+    assert all(abs(h[k] or 0) < 10 for h in d["hari"] for k in "plk")   # rasio, bukan rupiah
+    assert d["ambang"] == 0.5 and d["ambang_aturan"] == 0.07
+    assert d["putusan"] == "kalah" and d["hemat_persen"] == -3.0
+
+def test_isi_demo_contoh_yang_tidak_ada_bernilai_none():
+    d = isi_demo(ujian_demo().assign(siaga_gb_semua=0), KUNCI_DEMO, RINGKASAN_DEMO)
+    assert d["contoh"] == {"benar": None, "salah": None, "terlewat": "2025-01-02"}
+
+def test_data_js_sesuai_hasil_ujian():
+    teks = Path("demo/data.js").read_text()
+    d = json.loads(teks.removeprefix("window.CABAI = ").removesuffix(";\n"))
+    kunci = json.loads(Path("hasil/kunci.json").read_text())
+    ringkasan = json.loads(Path("hasil/ringkasan.json").read_text())
+    assert d == isi_demo(pd.read_csv("hasil/ujian.csv", parse_dates=["tanggal"]), kunci, ringkasan)
+    skor = pd.read_csv("hasil/skor.csv").query("bagian == 'semua'").set_index("peserta")
+    for bagian, peserta in (("model", kunci["model_utama"]), ("aturan", "sudah_naik")):
+        assert d[bagian] == skor.loc[peserta, ["benar", "peringatan"]].to_dict()
