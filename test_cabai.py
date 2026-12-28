@@ -43,6 +43,12 @@ def test_janggal_hanya_sehari_yang_kembali():
     # tetangga berselisih tepat 10% masih dihitung
     assert tandai_janggal(deret(50000, 70000, 55000))[JATIM].tolist() == [False, True, False]
 
+def test_janggal_melewati_hari_kosong():
+    n = np.nan
+    assert tandai_janggal(deret(100, n, 60, 97))[JATIM].tolist() == [False, False, True, False]
+    assert not tandai_janggal(deret(100, n, n, n, n, 60, 97))[JATIM].any()   # terlalu jauh
+    assert not tandai_janggal(deret(100, 60, n, 97))[JATIM].any()            # besoknya kosong
+
 def test_label_tepat_20_persen_dan_ujung_data():
     label, naik = buat_label(deret(100, 100, 100, 120, *[100] * 8))
     assert label[JATIM].iloc[:6].tolist() == [1, 1, 1, 0, 0, 0]
@@ -119,6 +125,7 @@ def test_tenang_dua_arah():
 def test_bahan_sama_walau_tabel_dipotong_di_hari_t():
     # harga janggal di hari 300 semua provinsi: hari t tidak boleh tahu apa pun tentang t+1
     h = pasar(); h.iloc[300] *= 2
+    h.iloc[299, 0] = h.iloc[301, 1] = np.nan   # kosong tepat sebelum dan sesudah harga janggal
     kolom = ["posisi", "provinsi", *SENDIRI, *LAIN, *KALENDER, "tenang"]
     penuh = buat_tabel(h, LEBARAN)[kolom]
     for t in (299, 300, 301, 305):

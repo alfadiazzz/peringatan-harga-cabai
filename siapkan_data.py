@@ -44,8 +44,12 @@ def pilih_provinsi(harga: pd.DataFrame) -> list[str]:
 
 
 def tandai_janggal(harga: pd.DataFrame) -> pd.DataFrame:
-    """Lompatan sehari lebih dari 25% yang langsung kembali."""
-    sebelum, sesudah = harga.shift(1), harga.shift(-1)
+    """Lompatan sehari lebih dari 25% yang langsung kembali.
+
+    "Sebelum" = harga terakhir yang ada, paling jauh 3 baris; "sesudah" = baris berikutnya,
+    supaya status hari d sudah pasti di hari d+1.
+    """
+    sebelum, sesudah = harga.ffill(limit=3).shift(1), harga.shift(-1)
     a, b = harga / sebelum - 1, harga / sesudah - 1
     searah = ((a > 0.25) & (b > 0.25)) | ((a < -0.25) & (b < -0.25))
     return searah & ((sesudah / sebelum - 1).abs() <= 0.10 + 1e-9)
