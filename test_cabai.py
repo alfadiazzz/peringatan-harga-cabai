@@ -76,6 +76,12 @@ def test_baca_harga_membuang_kolom_bukan_provinsi(tmp_path):
     assert list(h.columns) == [JATIM]
     assert h.index[0] == pd.Timestamp("2024-01-02")
 
+def test_baca_harga_membuang_hari_kosong_semua_provinsi(tmp_path):
+    berkas = tmp_path / "harga.csv"
+    berkas.write_text("tanggal,Semua Provinsi,Jawa Timur,Bali\n"
+                      "2024-01-02,1,2,\n2024-01-03,1,,\n2024-01-04,,,3\n")
+    assert list(baca_harga(berkas).index) == list(pd.to_datetime(["2024-01-02", "2024-01-04"]))
+
 def test_pilih_provinsi_tanpa_jawa_timur_ditolak():
     with pytest.raises(ValueError, match="Jawa Timur"):
         pilih_provinsi(deret(100, 100, 100))

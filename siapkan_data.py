@@ -28,7 +28,8 @@ WILAYAH = {provinsi: wilayah for wilayah, daftar in {
 
 def baca_harga(path="data/harga.csv") -> pd.DataFrame:
     harga = pd.read_csv(path, index_col="tanggal", parse_dates=True)
-    return harga.drop(columns=["Semua Provinsi", "Dum"], errors="ignore")
+    # hari kerja = baris yang punya harga; hari yang kosong di semua provinsi dibuang
+    return harga.drop(columns=["Semua Provinsi", "Dum"], errors="ignore").dropna(how="all")
 
 
 def pilih_provinsi(harga: pd.DataFrame) -> list[str]:
