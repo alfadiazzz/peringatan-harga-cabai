@@ -23,7 +23,7 @@ PESERTA = ["tidak_pernah", "selalu", "kalender", "sudah_naik",
            "lr_jatim", "gb_jatim", "lr_semua", "gb_semua"]
 TAHUN_LATIHAN = [2021, 2022, 2023, 2024]
 KOLOM = ["tanggal", "label", "kenaikan", "tenang", "janggal", "ub_5"]
-RASIO_HARGA = ["kenaikan", "ub_5", "skor_sudah_naik"]
+DESIMAL = {f"skor_{p}": 3 for p in PESERTA} | {"kenaikan": 2, "ub_5": 2, "skor_sudah_naik": 2}
 
 
 def data_belajar(tabel: pd.DataFrame, batas: str) -> pd.DataFrame:
@@ -70,9 +70,12 @@ def _beri_siaga(hasil: pd.DataFrame, ambang: dict) -> pd.DataFrame:
 
 
 def _tulis(hasil: pd.DataFrame, berkas: Path) -> None:
-    """Rasio harga ditulis dalam persen bulat: harga kelipatan Rp50, jadi rasio yang teliti membuka harga aslinya."""
+    """Rasio harga dan skor dibulatkan: harga kelipatan Rp50, jadi angka yang teliti membuka harga aslinya.
+
+    Kolom siaga_* dihitung dari skor asli; jangan dihitung ulang dari skor yang sudah dibulatkan.
+    """
     # + 0 mengubah -0.0 menjadi 0.0
-    hasil.assign(**{k: hasil[k].round(2) + 0 for k in RASIO_HARGA}).to_csv(berkas, index=False)
+    hasil.assign(**{k: hasil[k].round(d) + 0 for k, d in DESIMAL.items()}).to_csv(berkas, index=False)
 
 
 def _baca_tabel(data, sampai=None) -> pd.DataFrame:

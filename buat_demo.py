@@ -26,7 +26,7 @@ def isi_demo(ujian: pd.DataFrame, kunci: dict, ringkasan: dict, episode: pd.Data
         return {"benar": int((siaga & lonjakan).sum()), "peringatan": int(siaga.sum())}
 
     return {
-        "hari": [{"t": f"{t:%Y-%m-%d}", "p": rasio(p), "s": int(s), "l": rasio(l, 2), "k": rasio(k, 2), "y": int(y)}
+        "hari": [{"t": f"{t:%Y-%m-%d}", "p": rasio(p, 3), "s": int(s), "l": rasio(l, 2), "k": rasio(k, 2), "y": int(y)}
                  for t, p, s, l, k, y in zip(u["tanggal"], u[f"skor_{model}"], siaga,
                                              u["ub_5"], u["kenaikan"], lonjakan)],
         "contoh": {"benar": contoh(siaga & lonjakan, "kenaikan"),
@@ -38,7 +38,7 @@ def isi_demo(ujian: pd.DataFrame, kunci: dict, ringkasan: dict, episode: pd.Data
         "ambang_aturan": rasio(kunci["ambang"]["sudah_naik"]),
         "putusan": ringkasan["semua"]["putusan"],
         "putusan_tenang": ringkasan["tenang"]["putusan"],
-        "hemat_persen": rasio(ringkasan["hemat"][model]["10%"]["persen"]),
+        "hemat_persen": rasio(ringkasan["hemat"][model]["10%"]["persen"], 1),
     }
 
 

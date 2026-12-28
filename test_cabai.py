@@ -317,13 +317,23 @@ def test_ujian_menolak_tanpa_kunci_atau_kalau_sudah_dijalankan(tmp_path):
 
 import nilai
 
-RASIO = ["kenaikan", "ub_5", "skor_sudah_naik"]
-
-def persen_bulat(nilai):
-    """Harga kelipatan Rp50: rasio yang lebih teliti dari persen bulat bisa membuka harga aslinya."""
+def dibulatkan(nilai, desimal):
+    """Harga kelipatan Rp50: rasio, skor, atau biaya yang terlalu teliti bisa membuka harga aslinya."""
     x = np.asarray(nilai, float)
     x = x[~np.isnan(x)]
-    assert len(x) and (x == x.round(2)).all()
+    assert len(x) and (x == x.round(desimal)).all()
+
+def periksa_hasil(folder):
+    for nama in ("latihan.csv", "ujian.csv"):
+        u = pd.read_csv(folder / nama)
+        dibulatkan(u[["kenaikan", "ub_5", "skor_sudah_naik"]], 2)
+        dibulatkan(u.filter(like="skor_"), 3)
+    dibulatkan(pd.read_csv(folder / "episode.csv")["kenaikan"], 0)
+    teks = (folder / "ringkasan.json").read_text()
+    assert "rupiah" not in teks
+    r = json.loads(teks)
+    dibulatkan([v["persen"] for h in (*r["hemat"].values(), r["batas_atas"]) for v in h.values()], 1)
+    dibulatkan([k[x] for k in r["kecocokan"] for x in ("rata_peluang", "kenyataan")], 3)
 
 def harga_buatan(folder):
     """Harga acak 2019-2026 (bukan data asli) untuk mencoba jalur ujian dari awal sampai akhir."""
@@ -338,22 +348,21 @@ def test_jalur_ujian_dengan_harga_buatan(tmp_path):
     data = harga_buatan(tmp_path)
     latihan(tmp_path, data)
     ujian(tmp_path, data)
-    for nama in ("latihan", "ujian"):
-        persen_bulat(pd.read_csv(tmp_path / f"{nama}.csv")[RASIO])
     u = pd.read_csv(tmp_path / "ujian.csv", parse_dates=["tanggal"])
     assert u["tanggal"].min() == pd.Timestamp(AWAL_UJI) and u["tanggal"].max() == pd.Timestamp(AKHIR_UJI)
     u.loc[u.index[10:14], ["label", "kenaikan"]] = np.nan
     u.to_csv(tmp_path / "ujian.csv", index=False)
     nilai.main(tmp_path, data)
 
+    periksa_hasil(tmp_path)
     skor = pd.read_csv(tmp_path / "skor.csv")
     assert len(skor) == 2 * len(PESERTA) and set(skor["bagian"]) == {"semua", "tenang"}
     episode = pd.read_csv(tmp_path / "episode.csv")
     assert list(episode) == ["mulai", "tiba", "hari", "ada_tenang", "kenaikan", "tertangkap", "sempat"]
-    assert len(episode) and (episode["kenaikan"] >= 20).all() and (episode["kenaikan"] % 1 == 0).all()
+    assert len(episode) and (episode["kenaikan"] >= 20).all()
 
     teks = (tmp_path / "ringkasan.json").read_text()
-    assert "NaN" not in teks and "rupiah" not in teks
+    assert "NaN" not in teks
     r = json.loads(teks)
     assert r["episode"] == len(episode) and r["episode_tenang"] == episode["ada_tenang"].sum()
     assert r["hemat"]["tidak_pernah"]["10%"] == {"persen": 0}
@@ -363,10 +372,10 @@ def test_jalur_ujian_dengan_harga_buatan(tmp_path):
     u = u.set_index("tanggal")
     diam = simulasi(wajar, u["siaga_tidak_pernah"])
     assert r["hemat"]["selalu"]["10%"]["persen"] == pytest.approx(
-        100 * (diam - simulasi(wajar, u["siaga_selalu"])) / diam)
+        100 * (diam - simulasi(wajar, u["siaga_selalu"])) / diam, abs=0.0501)
     for busuk, nama in ((0.05, "5%"), (0.20, "20%")):
         assert r["batas_atas"][nama]["persen"] == pytest.approx(
-            100 * (diam - jadwal_termurah(wajar, busuk)) / diam)
+            100 * (diam - jadwal_termurah(wajar, busuk)) / diam, abs=0.0501)
 
     berlabel = u[u["label"].notna()]
     baris = skor[(skor["peserta"] == "selalu") & (skor["bagian"] == "semua")].iloc[0]
@@ -404,9 +413,10 @@ def test_isi_demo():
     assert d["putusan_tenang"] == "belum terbukti"
     assert d["putusan"] == "kalah" and d["hemat_persen"] == -3.0
 
-def test_isi_demo_tidak_membulatkan_dua_kali():
-    d = isi_demo(ujian_demo().assign(skor_gb_semua=0.034981), KUNCI_DEMO, RINGKASAN_DEMO, EPISODE_DEMO)
-    assert d["hari"][0]["p"] == 0.034981          # 0.035 akan tampil 4%, bukan 3%
+def test_isi_demo_membulatkan_peluang_dan_biaya():
+    ringkasan = RINGKASAN_DEMO | {"hemat": {"gb_semua": {"10%": {"persen": -2.9764}}}}
+    d = isi_demo(ujian_demo().assign(skor_gb_semua=0.034321), KUNCI_DEMO, ringkasan, EPISODE_DEMO)
+    assert d["hari"][0]["p"] == 0.034 and d["hemat_persen"] == -3.0
 
 def test_isi_demo_contoh_yang_tidak_ada_bernilai_none():
     d = isi_demo(ujian_demo().assign(siaga_gb_semua=0), KUNCI_DEMO, RINGKASAN_DEMO, EPISODE_DEMO)
@@ -443,19 +453,19 @@ def test_data_js_sesuai_hasil_ujian():
     for bagian, peserta in (("model", kunci["model_utama"]), ("aturan", "sudah_naik")):
         assert d[bagian] == skor.loc[peserta, ["benar", "peringatan"]].to_dict()
 
-def test_berkas_yang_diunggah_tidak_membuka_harga():
-    for nama in ("latihan.csv", "ujian.csv"):
-        persen_bulat(baca_hasil(nama)[RASIO])
-    persen_bulat(baca_hasil("episode.csv")["kenaikan"] / 100)
-    persen_bulat([h[x] for h in baca_demo()["hari"] for x in "lk" if h[x] is not None])
-    assert "rupiah" not in (HASIL / "ringkasan.json").read_text()
+def test_angka_yang_diunggah_dibulatkan():
+    periksa_hasil(HASIL)
+    d = baca_demo()
+    dibulatkan([h[x] for h in d["hari"] for x in "lk" if h[x] is not None], 2)
+    dibulatkan([h["p"] for h in d["hari"]], 3)
+    dibulatkan([d["hemat_persen"]], 1)
 
 def test_peringatan_dan_skor_sesuai_ambang_terkunci():
     u, ambang = baca_hasil("ujian.csv"), baca_json("kunci.json")["ambang"]
     for p, a in ambang.items():
         siaga, nilai_skor = u[f"siaga_{p}"], u[f"skor_{p}"]
-        # skor sudah_naik disimpan dalam persen bulat: tepat di ambang, nilai aslinya bisa di bawah atau di atas
-        pasti = nilai_skor != a if p == "sudah_naik" else siaga.notna()
+        # skor disimpan setelah dibulatkan: di dekat ambang, nilai aslinya bisa di bawah atau di atas
+        pasti = (nilai_skor - a).abs() > (0.005 if p == "sudah_naik" else 0.0005) + 1e-9
         assert (siaga == (nilai_skor >= a))[pasti].all(), p
     berlabel = u[u["label"].notna()]
     for b in pd.read_csv(HASIL / "skor.csv").to_dict("records"):

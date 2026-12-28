@@ -68,7 +68,7 @@ Perintah ujiannya, `latih.py ujian`, menolak dijalankan lagi karena `hasil/ujian
 
 ## Sumber data
 
-Harga berasal dari PIHPS Nasional, Bank Indonesia (`https://www.bi.go.id/hargapangan`). Syarat penggunaannya tidak ditemukan, dan situsnya mencantumkan "Semua Hak Dilindungi". Karena itu harga mentah tidak diunggah, dan perubahan harga harian di `hasil/` dibulatkan ke persen.
+Harga berasal dari PIHPS Nasional, Bank Indonesia (`https://www.bi.go.id/hargapangan`). Syarat penggunaannya tidak ditemukan, dan situsnya mencantumkan "Semua Hak Dilindungi". Karena itu harga mentah tidak diunggah, dan angka di `hasil/` dibulatkan supaya harganya tidak mudah dihitung balik.
 
 ## English summary
 

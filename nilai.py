@@ -155,7 +155,8 @@ def nilai_ujian(ujian: pd.DataFrame, kunci: dict, harga: pd.DataFrame,
     diam = {busuk: simulasi(periode, siaga & False, busuk) for busuk in BUSUK}
 
     def hemat(biaya):
-        return {f"{busuk:.0%}": {"persen": 100 * (diam[busuk] - biaya(busuk)) / diam[busuk]}
+        # satu desimal: persen yang teliti membuka total rupiahnya; + 0 mengubah -0.0 menjadi 0.0
+        return {f"{busuk:.0%}": {"persen": round(100 * (diam[busuk] - biaya(busuk)) / diam[busuk], 1) + 0}
                 for busuk in BUSUK}
 
     ringkasan["hemat"] = {p: hemat(lambda b: simulasi(periode, u[f"siaga_{p}"], b)) for p in peserta}
@@ -163,7 +164,7 @@ def nilai_ujian(ujian: pd.DataFrame, kunci: dict, harga: pd.DataFrame,
 
     besok = (wajar.shift(-1) / wajar - 1).reindex(u.index)
     ringkasan["terlambat"] = int((siaga & (u["label"] == 1) & (besok >= LONJAKAN - 1e-9)).sum())
-    tabel = kecocokan(berlabel["label"], berlabel[f"skor_{model}"])
+    tabel = kecocokan(berlabel["label"], berlabel[f"skor_{model}"]).round(3)
     ringkasan["kecocokan"] = [
         {nama: None if pd.isna(nilai) else nilai for nama, nilai in baris.items()}
         for baris in tabel.to_dict("records")]
