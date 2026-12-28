@@ -1,8 +1,14 @@
 """Penilaian: F1, rentang, episode lonjakan, dan simulasi belanja warung."""
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
-from siapkan_data import HORIZON, LONJAKAN
+from siapkan_data import HORIZON, JATIM, LONJAKAN, baca_harga, harga_wajar
+
+AKHIR_SIMULASI = "2026-12-24"
+BUSUK = (0.05, 0.10, 0.20)
 
 
 def hitung_f1(y, siaga) -> dict:
@@ -108,3 +114,74 @@ def kecocokan(y, peluang) -> pd.DataFrame:
     hasil = data.groupby(kelompok).agg(jumlah=("y", "size"), rata_peluang=("peluang", "mean"),
                                        kenyataan=("y", "mean")).reindex(range(5))
     return hasil.fillna({"jumlah": 0}).astype({"jumlah": int})
+
+
+def nilai_ujian(ujian: pd.DataFrame, kunci: dict, harga: pd.DataFrame,
+                akhir_simulasi=None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Skor, episode, dan ringkasan dari tebakan harian. Positif pada "hemat" = lebih murah.
+
+    Tanpa `akhir_simulasi`, simulasi berakhir HORIZON hari kerja setelah baris terakhir.
+    """
+    u = ujian.set_index("tanggal")
+    berlabel = u[u["label"].notna()]
+    peserta = list(kunci["ambang"])
+    model = kunci["model_utama"]
+    siaga = u[f"siaga_{model}"]
+    wajar = harga_wajar(harga)[JATIM].dropna()
+
+    skor = pd.DataFrame([
+        {"peserta": p, "bagian": bagian} | hitung_f1(isi["label"], isi[f"siaga_{p}"])
+        for p in peserta
+        for bagian, isi in (("semua", berlabel), ("tenang", berlabel[berlabel["tenang"] == 1]))])
+
+    episode = tangkap(cari_episode(u["label"], wajar, u["tenang"]), siaga)
+    hari_lonjakan = u.loc[u["label"] == 1, "kenaikan"]
+    episode["kenaikan"] = [100 * hari_lonjakan.loc[mulai:].iloc[:hari].max()
+                           for mulai, hari in zip(episode["mulai"], episode["hari"])]
+    episode = episode[["mulai", "tiba", "hari", "ada_tenang", "kenaikan", "tertangkap", "sempat"]]
+
+    ringkasan = {"episode": len(episode), "episode_tenang": int(episode["ada_tenang"].sum())}
+    for bagian, lawan, mask, jumlah in (
+            ("semua", kunci["lawan_semua"], None, ringkasan["episode"]),
+            ("tenang", kunci["lawan_tenang"], berlabel["tenang"] == 1, ringkasan["episode_tenang"])):
+        selisih, bawah, atas = rentang_selisih(berlabel["label"], siaga[berlabel.index],
+                                               berlabel[f"siaga_{lawan}"], mask)
+        ringkasan[bagian] = dict(selisih=selisih, bawah=bawah, atas=atas,
+                                 putusan=putusan(selisih, bawah, jumlah))
+
+    if akhir_simulasi is None:
+        akhir_simulasi = wajar.loc[u.index.max():].index[:HORIZON + 1][-1]
+    periode = wajar.loc[u.index.min():akhir_simulasi]
+    diam = {busuk: simulasi(periode, siaga & False, busuk) for busuk in BUSUK}
+
+    def hemat(biaya):
+        return {f"{busuk:.0%}": {"rupiah": diam[busuk] - biaya(busuk),
+                                 "persen": 100 * (diam[busuk] - biaya(busuk)) / diam[busuk]}
+                for busuk in BUSUK}
+
+    ringkasan["hemat"] = {p: hemat(lambda b: simulasi(periode, u[f"siaga_{p}"], b)) for p in peserta}
+    ringkasan["batas_atas"] = hemat(lambda b: jadwal_termurah(periode, b))
+
+    besok = (wajar.shift(-1) / wajar - 1).reindex(u.index)
+    ringkasan["terlambat"] = int((siaga & (u["label"] == 1) & (besok >= LONJAKAN - 1e-9)).sum())
+    tabel = kecocokan(berlabel["label"], berlabel[f"skor_{model}"])
+    ringkasan["kecocokan"] = [
+        {nama: None if pd.isna(nilai) else nilai for nama, nilai in baris.items()}
+        for baris in tabel.to_dict("records")]
+    return skor, episode, ringkasan
+
+
+def main(folder="hasil", data="data/harga.csv", akhir_simulasi=AKHIR_SIMULASI) -> None:
+    folder = Path(folder)
+    ujian = pd.read_csv(folder / "ujian.csv", parse_dates=["tanggal"])
+    kunci = json.loads((folder / "kunci.json").read_text())
+    skor, episode, ringkasan = nilai_ujian(ujian, kunci, baca_harga(data), akhir_simulasi)
+    skor.to_csv(folder / "skor.csv", index=False)
+    episode.to_csv(folder / "episode.csv", index=False)
+    (folder / "ringkasan.json").write_text(json.dumps(ringkasan, indent=2, allow_nan=False) + "\n")
+    print(skor.to_string(index=False))
+    print(json.dumps({k: ringkasan[k] for k in ("semua", "tenang", "episode", "episode_tenang")}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

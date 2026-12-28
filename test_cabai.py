@@ -312,3 +312,60 @@ def test_ujian_menolak_tanpa_kunci_atau_kalau_sudah_dijalankan(tmp_path):
     with pytest.raises(SystemExit, match="sekali"):
         ujian(tmp_path, tmp_path / "tidak_ada.csv")
     assert (tmp_path / "ujian.csv").read_text() == "lama"
+
+import nilai
+
+def harga_buatan(folder):
+    """Harga acak 2019-2026 (bukan data asli) untuk mencoba jalur ujian dari awal sampai akhir."""
+    idx = pd.bdate_range("2019-01-02", "2026-12-28", name="tanggal")
+    acak = np.random.default_rng(5).normal(0, 0.06, (len(idx), 3))
+    h = pd.DataFrame(100 * np.exp(acak - acak.mean() + 0.2 * np.sin(np.arange(len(idx)) / 9)[:, None]),
+                     columns=[JATIM, "Bali", "Jawa Tengah"], index=idx)
+    h.to_csv(folder / "harga.csv")
+    return folder / "harga.csv"
+
+def test_jalur_ujian_dengan_harga_buatan(tmp_path):
+    data = harga_buatan(tmp_path)
+    latihan(tmp_path, data)
+    ujian(tmp_path, data)
+    u = pd.read_csv(tmp_path / "ujian.csv", parse_dates=["tanggal"])
+    assert u["tanggal"].min() == pd.Timestamp(AWAL_UJI) and u["tanggal"].max() == pd.Timestamp(AKHIR_UJI)
+    u.loc[u.index[10:14], ["label", "kenaikan"]] = np.nan
+    u.to_csv(tmp_path / "ujian.csv", index=False)
+    nilai.main(tmp_path, data)
+
+    skor = pd.read_csv(tmp_path / "skor.csv")
+    assert len(skor) == 2 * len(PESERTA) and set(skor["bagian"]) == {"semua", "tenang"}
+    episode = pd.read_csv(tmp_path / "episode.csv")
+    assert list(episode) == ["mulai", "tiba", "hari", "ada_tenang", "kenaikan", "tertangkap", "sempat"]
+    assert len(episode) and (episode["kenaikan"] >= 20 - 1e-6).all()
+
+    teks = (tmp_path / "ringkasan.json").read_text()
+    assert "NaN" not in teks
+    r = json.loads(teks)
+    assert r["episode"] == len(episode) and r["episode_tenang"] == episode["ada_tenang"].sum()
+    assert r["hemat"]["tidak_pernah"]["10%"] == {"rupiah": 0, "persen": 0}
+
+    # hemat dan batas atas dihitung ulang langsung, periode 2025-01-02 s.d. 2026-12-24
+    wajar = harga_wajar(baca_harga(data))[JATIM].dropna().loc[AWAL_UJI:"2026-12-24"]
+    u = u.set_index("tanggal")
+    diam = simulasi(wajar, u["siaga_tidak_pernah"])
+    assert r["hemat"]["selalu"]["10%"]["rupiah"] == pytest.approx(diam - simulasi(wajar, u["siaga_selalu"]))
+    assert r["batas_atas"]["5%"]["rupiah"] == pytest.approx(diam - jadwal_termurah(wajar, 0.05))
+    assert r["batas_atas"]["20%"]["persen"] == pytest.approx(
+        100 * (diam - jadwal_termurah(wajar, 0.20)) / diam)
+
+    berlabel = u[u["label"].notna()]
+    baris = skor[(skor["peserta"] == "selalu") & (skor["bagian"] == "semua")].iloc[0]
+    assert baris["peringatan"] == len(berlabel) == len(u) - 4
+    assert sum(k["jumlah"] for k in r["kecocokan"]) == len(berlabel)
+
+def test_terlambat_hanya_peringatan_benar_saat_harga_sudah_naik():
+    idx = pd.bdate_range("2025-01-02", periods=12, name="tanggal")
+    harga = pd.DataFrame({JATIM: [100, 100, 130, 130, 130, 100, 100, 100, 130, 130, 130, 130]}, idx, dtype=float)
+    u = pd.DataFrame({"tanggal": idx[:8], "label": [1, 1, 0, 0, 0, 1, 1, np.nan], "kenaikan": 0.3,
+                      "tenang": True, "siaga_a": True, "siaga_b": False, "skor_a": 0.5})
+    kunci = {"ambang": {"a": 0.5, "b": 0.5}, "model_utama": "a", "lawan_semua": "b", "lawan_tenang": "b"}
+    skor, episode, r = nilai.nilai_ujian(u, kunci, harga)
+    assert r["terlambat"] == 1          # hanya hari ke-2: besoknya sudah 130
+    assert r["semua"]["putusan"] == "belum cukup data"
