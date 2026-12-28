@@ -27,7 +27,7 @@ WILAYAH = {provinsi: wilayah for wilayah, daftar in {
 
 
 def baca_harga(path="data/harga.csv") -> pd.DataFrame:
-    harga = pd.read_csv(path, index_col="tanggal", parse_dates=True)
+    harga = pd.read_csv(path, index_col="tanggal", parse_dates=["tanggal"])
     # hari kerja = baris yang punya harga; hari yang kosong di semua provinsi dibuang
     return harga.drop(columns=["Semua Provinsi", "Dum"], errors="ignore").dropna(how="all")
 
@@ -46,7 +46,7 @@ def pilih_provinsi(harga: pd.DataFrame) -> list[str]:
 def tandai_janggal(harga: pd.DataFrame) -> pd.DataFrame:
     """Lompatan sehari lebih dari 25% yang langsung kembali.
 
-    "Sebelum" = harga terakhir yang ada, paling jauh 3 baris; "sesudah" = baris berikutnya,
+    "Sebelum" = harga terakhir yang ada, dengan paling banyak 3 baris kosong di antaranya; "sesudah" = baris berikutnya,
     supaya status hari d sudah pasti di hari d+1.
     """
     sebelum, sesudah = harga.ffill(limit=3).shift(1), harga.shift(-1)

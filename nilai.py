@@ -32,13 +32,19 @@ def rentang_selisih(y, a, b, mask=None, blok=20, ulang=2000, seed=42) -> tuple[f
 def putusan(selisih, bawah, jumlah_episode) -> str:
     if jumlah_episode < 8:
         return "belum cukup data"
-    if bawah > 0:
-        return "lebih baik"
-    return "belum terbukti" if selisih > 0 else "kalah"
+    if selisih <= 0:
+        return "kalah"
+    return "lebih baik" if bawah > 0 else "belum terbukti"
+
+
+def pastikan_beririsan(deret: pd.Series, wajar: pd.Series) -> None:
+    if not deret.index.isin(wajar.index).any():
+        raise ValueError("Tidak ada tanggal yang sama dengan tanggal harga wajar")
 
 
 def cari_episode(y: pd.Series, wajar: pd.Series, tenang: pd.Series) -> pd.DataFrame:
     """Hari lonjakan yang berjarak paling banyak HORIZON hari kerja digabung jadi satu episode."""
+    pastikan_beririsan(y, wajar)
     tanggal, harga = wajar.index, wajar.to_numpy()
     posisi = np.flatnonzero(y.reindex(tanggal) == 1)
     adem = (tenang.reindex(tanggal) == 1).to_numpy()
@@ -67,6 +73,7 @@ def tangkap(episode: pd.DataFrame, siaga: pd.Series) -> pd.DataFrame:
 
 def simulasi(wajar: pd.Series, siaga: pd.Series, busuk=0.10) -> float:
     """Biaya belanja 1 kg per hari; peringatan kemarin berarti memborong untuk HORIZON hari."""
+    pastikan_beririsan(siaga, wajar)
     harga = wajar.to_numpy()
     awas = (siaga.reindex(wajar.index) == 1).to_numpy()
     biaya, habis = 0.0, 1

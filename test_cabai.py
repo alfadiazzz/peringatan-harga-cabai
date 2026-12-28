@@ -232,3 +232,54 @@ def test_kecocokan():
     assert k["jumlah"].tolist() == [1, 0, 0, 0, 2]
     assert k.loc[4, "rata_peluang"] == pytest.approx(0.95) and k.loc[4, "kenyataan"] == 1
     assert k.loc[1:3, ["rata_peluang", "kenyataan"]].isna().all().all()
+
+def test_rentang_mask_sama_dengan_bootstrap_loop_biasa():
+    n = 53
+    y, a, b, mask = np.random.default_rng(3).integers(0, 2, (4, n))
+
+    def f1(indeks, siaga):
+        benar = sum(1 for i in indeks if y[i] and siaga[i])
+        total = sum(int(y[i]) + int(siaga[i]) for i in indeks)
+        return 2 * benar / total if total else 0.0
+
+    def selisih(indeks):
+        dipakai = [i for i in indeks if mask[i]]           # mask dipasang setelah acak ulang
+        return f1(dipakai, a) - f1(dipakai, b)
+
+    acak = []
+    for baris in np.random.default_rng(42).integers(0, n, (2000, 3)):
+        indeks = [(awal + k) % n for awal in baris for k in range(20)]
+        acak.append(selisih(indeks[:n]))
+    harapan = (selisih(range(n)), *np.percentile(acak, [5, 95]))
+    assert harapan[1] < harapan[0] < harapan[2]
+    assert rentang_selisih(y, a, b, mask=mask) == pytest.approx(harapan)
+
+def test_jadwal_termurah_harga_turun_campur_eceran_dan_borong():
+    harga = [90, 80, 40, 100, 100, 100, 100, 70, 60, 50, 40]
+    wajar = pd.Series(harga, pd.bdate_range("2025-01-02", periods=11), dtype=float)
+
+    def semua(i):                                           # semua jadwal yang mungkin
+        if i >= len(harga):
+            return [0]
+        pilihan = [harga[i] + s for s in semua(i + 1)]
+        if i + 5 <= len(harga):
+            pilihan += [harga[i] * (1 + 4 / 0.8) + s for s in semua(i + 5)]
+        return pilihan
+
+    # eceran 80, borong di harga 40, lalu eceran 70 + 60 + 50 + 40
+    assert min(semua(1)) == pytest.approx(80 + 40 * 6 + 220)
+    assert jadwal_termurah(wajar, busuk=0.2) == pytest.approx(540)
+
+def test_tanggal_tidak_beririsan_ditolak():
+    idx = pd.bdate_range("2025-01-02", periods=6)
+    wajar = pd.Series(10.0, idx)
+    teks = pd.Series(True, idx.strftime("%Y-%m-%d"))
+    with pytest.raises(ValueError, match="tanggal"):
+        simulasi(wajar, teks)
+    with pytest.raises(ValueError, match="tanggal"):
+        cari_episode(teks * 1, wajar, pd.Series(True, idx))
+    assert simulasi(wajar, pd.Series(False, idx)) == 50
+
+def test_putusan_selisih_nol_atau_negatif_selalu_kalah():
+    assert putusan(0.0, 0.01, 8) == "kalah" and putusan(-0.1, 0.01, 8) == "kalah"
+    assert putusan(-0.1, 0.01, 7) == "belum cukup data"
