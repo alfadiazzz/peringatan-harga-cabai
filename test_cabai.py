@@ -1,6 +1,7 @@
 import json, numpy as np, pandas as pd, pytest
 from ambil_data import gabung, simpan, ubah_jawaban
 from siapkan_data import *
+from nilai import *
 
 def test_ubah_jawaban():
     teks = json.dumps({"data": [
@@ -142,3 +143,79 @@ def test_jarak_hari_raya():
 def test_provinsi_tanpa_wilayah_ditolak():
     with pytest.raises(ValueError, match="Antah"):
         buat_tabel(pasar().assign(Antah=pasar()["Bali"]), LEBARAN)
+
+def test_f1_dan_model_diam():
+    assert hitung_f1([1, 1, 0, 0], [1, 0, 1, 0]) == dict(f1=0.5, benar=1, peringatan=2, lonjakan=2)
+    assert hitung_f1([1, 0], [0, 0])["f1"] == 0
+
+def test_rentang():
+    y = np.tile([1, 0, 0, 0], 50); diam = np.zeros(200)
+    assert rentang_selisih(y, y, y) == (0, 0, 0)
+    s, bawah, atas = rentang_selisih(y, y, diam)
+    assert s == 1 and bawah == 1 and atas == 1
+    assert rentang_selisih(diam, diam, diam) == (0, 0, 0)
+
+def test_putusan():
+    assert putusan(0.1, 0.02, 7) == "belum cukup data"
+    assert putusan(0.1, 0.02, 8) == "lebih baik"
+    assert putusan(0.1, 0.0, 8) == "belum terbukti"
+    assert putusan(0.0, -0.1, 8) == "kalah"
+
+def test_episode():
+    idx = pd.bdate_range("2025-01-02", periods=14)
+    wajar = pd.Series([100] * 3 + [125] * 10 + [160], idx, dtype=float)
+    y = pd.Series(0, idx); y.iloc[[0, 1, 2, 10]] = 1
+    ep = cari_episode(y, wajar, pd.Series(True, idx))
+    assert ep["mulai"].tolist() == [idx[0], idx[10]] and ep["tiba"].tolist() == [idx[3], idx[13]]
+    siaga = pd.Series(False, idx); siaga.iloc[2] = True
+    hasil = tangkap(ep, siaga)
+    assert hasil["tertangkap"].tolist() == [True, False] and hasil["sempat"].tolist() == [False, False]
+
+def test_simulasi_dihitung_tangan():
+    idx = pd.bdate_range("2025-01-02", periods=6)
+    wajar = pd.Series([10, 10, 20, 20, 20, 20], idx, dtype=float)
+    siaga = pd.Series([True] + [False] * 5, idx)
+    assert simulasi(wajar, siaga & False) == 90
+    assert simulasi(wajar, siaga) == pytest.approx(10 * (1 + 4 / 0.9))
+    assert jadwal_termurah(wajar) == pytest.approx(10 * (1 + 4 / 0.9))
+
+def test_rentang_mask():
+    y = np.tile([1, 0], 50); a = y.copy(); mask = np.arange(100) < 50
+    a[50:] = 1 - y[50:]                                      # salah hanya di luar mask
+    assert rentang_selisih(y, a, y, mask=mask) == (0, 0, 0)
+    assert rentang_selisih(y, a, y)[0] < 0
+
+def test_episode_batas_jarak_hari_bolong_dan_kosong():
+    idx = pd.bdate_range("2025-01-02", periods=20)
+    wajar = pd.Series([100.0] + [120.0] * 11 + [144.0] * 8, idx)      # tepat 20%
+    y = pd.Series([1, np.nan, 1, 1], idx[[0, 1, 5, 11]])              # jarak 5 lalu 6
+    tenang = pd.Series([False, True, False], idx[[0, 5, 11]])
+    ep = cari_episode(y, wajar, tenang)
+    assert ep["mulai"].tolist() == [idx[0], idx[11]] and ep["hari"].tolist() == [2, 1]
+    assert ep["ada_tenang"].tolist() == [True, False] and ep["tiba"].iloc[0] == idx[1]
+    hasil = tangkap(ep.iloc[:1], pd.Series(True, idx))               # tiba sehari setelah mulai
+    assert hasil["tertangkap"].all() and not hasil["sempat"].any()
+    kosong = cari_episode(y * 0, wajar, tenang)
+    assert kosong.empty and list(kosong) == list(ep)
+    assert tangkap(kosong, pd.Series(True, idx)).empty
+
+def test_sempat_dua_hari_sebelum_tiba():
+    idx = pd.bdate_range("2025-01-02", periods=6)
+    wajar = pd.Series([100, 100, 100, 130, 130, 130], idx, dtype=float)
+    ep = cari_episode(pd.Series(1, idx[:1]), wajar, pd.Series(True, idx))
+    assert tangkap(ep, pd.Series(True, idx[1:2]))["sempat"].all()
+    terlambat = tangkap(ep, pd.Series(True, idx[2:3]))
+    assert terlambat["tertangkap"].all() and not terlambat["sempat"].any()
+
+def test_simulasi_memborong_lagi_setelah_stok_habis():
+    idx = pd.bdate_range("2025-01-02", periods=11)
+    wajar = pd.Series(10.0, idx)
+    siaga = pd.Series(True, idx[:8])                          # hari hilang = tanpa peringatan
+    assert simulasi(wajar, siaga) == pytest.approx(2 * 10 * (1 + 4 / 0.9))
+    assert simulasi(wajar.iloc[:5], siaga) == 40              # sisa 4 hari: tidak memborong
+
+def test_kecocokan():
+    k = kecocokan([0, 1, 1], [0.1, 0.9, 1.0])
+    assert k["jumlah"].tolist() == [1, 0, 0, 0, 2]
+    assert k.loc[4, "rata_peluang"] == pytest.approx(0.95) and k.loc[4, "kenyataan"] == 1
+    assert k.loc[1:3, ["rata_peluang", "kenyataan"]].isna().all().all()
