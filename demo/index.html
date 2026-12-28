@@ -58,6 +58,7 @@ button[aria-pressed="true"] { border-color: var(--teks); box-shadow: inset 0 0 0
 <main>
   <h1>Bisakah lonjakan harga cabai diperingatkan seminggu sebelumnya?</h1>
   <p class="redup asal">Cabai rawit merah di pasar tradisional, rata-rata Provinsi Jawa Timur.</p>
+  <p id="jawaban"></p>
 
   <div class="pilih">
     <div class="baris">
@@ -105,22 +106,25 @@ const tanggalPanjang = iso => new Date(iso + "T00:00:00Z")
 
 const AMBANG = Math.round(D.ambang * 100);
 
-// Persen bulat. Satu desimal kalau pembulatan akan menjadi 0% atau mencapai `batas` yang sebenarnya belum tercapai.
-function persen(rasio, batas = Infinity) {
-  const x = Math.abs(rasio) * 100, bulat = Math.round(x);
-  if (bulat >= batas) return angka(Math.min(Math.round(x * 10) / 10, batas - 0.1), 1) + "%";
-  return angka(x, bulat === 0 && x > 0 ? 1 : 0) + "%";
+const persen = rasio => angka(Math.abs(rasio) * 100, 0) + "%";
+
+// Satu desimal kalau tanpa peringatan tetapi pembulatannya mencapai batas peringatan.
+function peluang({ p, s }) {
+  if (s || Math.round(p * 100) < AMBANG) return persen(p);
+  return angka(Math.min(Math.round(p * 1000) / 10, AMBANG - 0.1), 1) + "%";
 }
 
+// l dan k di data.js sudah dibulatkan ke persen: 0 berarti kurang dari 1%.
 function lima(l) {
   if (l === null) return "tidak ada data";
-  if (l === 0) return "tidak berubah";
+  if (l === 0) return "berubah kurang dari 1%";
   return (l > 0 ? "naik " : "turun ") + persen(l);
 }
 
 function kejadian({ s, k, y }) {
-  if (y) return `Naik ${persen(k)}. ${s ? "Peringatan benar." : "Lonjakan ini terlewat."}`;
-  const naik = k > 0 ? `Paling tinggi naik ${persen(k, 20)}.` : "Harga tidak naik.";
+  if (y) return `Naik ${persen(k)}. ${s ? "Peringatan benar." : "Tidak ada peringatan hari itu."}`;
+  const naik = k < 0.01 ? "Harga tidak naik sampai 1%."
+    : `Paling tinggi naik ${k < 0.2 ? "" : "hampir "}${persen(k)}.`;
   return `${naik} ${s ? "Peringatan salah." : "Tidak ada lonjakan."}`;
 }
 
@@ -145,7 +149,7 @@ function tampil(t) {
   tulis("siaga", hari.s ? "PERINGATAN: harga berisiko melonjak" : "Tidak ada peringatan");
   el("siaga").classList.toggle("awas", hari.s === 1);
   tulis("lima", `Lima hari terakhir: ${lima(hari.l)}`);
-  tulis("peluang", `Kemungkinan naik 20% atau lebih: ${persen(hari.p, hari.s ? Infinity : AMBANG)}`);
+  tulis("peluang", `Kemungkinan naik 20% atau lebih: ${peluang(hari)}`);
   tulis("saran", hari.s ? "Saran: besok beli kebutuhan seminggu" : "Saran: belanja seperti biasa");
   for (const b of document.querySelectorAll("[data-contoh]"))
     b.setAttribute("aria-pressed", D.contoh[b.dataset.contoh] === t);
@@ -166,6 +170,12 @@ for (const b of document.querySelectorAll("[data-contoh]")) {
 }
 el("lihat").addEventListener("click", () => buka(el("lihat").getAttribute("aria-expanded") === "false"));
 
+tulis("jawaban", {
+  "belum terbukti": "Belum terbukti.",
+  "lebih baik": "Bisa, dalam ujian 2025-2026.",
+  "kalah": "Tidak, dalam ujian 2025-2026.",
+  "belum cukup data": "Belum bisa disimpulkan: kejadian lonjakannya terlalu sedikit.",
+}[D.putusan_tenang]);
 tulis("ambang", `Model memperingatkan mulai dari ${AMBANG}%.`);
 tulis("skor", `Selama 2025-2026: ${D.model.benar} dari ${D.model.peringatan} peringatan benar. ` +
   `Aturan sederhana: ${D.aturan.benar} dari ${D.aturan.peringatan}.`);

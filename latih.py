@@ -23,6 +23,7 @@ PESERTA = ["tidak_pernah", "selalu", "kalender", "sudah_naik",
            "lr_jatim", "gb_jatim", "lr_semua", "gb_semua"]
 TAHUN_LATIHAN = [2021, 2022, 2023, 2024]
 KOLOM = ["tanggal", "label", "kenaikan", "tenang", "janggal", "ub_5"]
+RASIO_HARGA = ["kenaikan", "ub_5", "skor_sudah_naik"]
 
 
 def data_belajar(tabel: pd.DataFrame, batas: str) -> pd.DataFrame:
@@ -68,6 +69,12 @@ def _beri_siaga(hasil: pd.DataFrame, ambang: dict) -> pd.DataFrame:
     return hasil.assign(**{f"siaga_{p}": hasil[f"skor_{p}"] >= ambang[p] for p in PESERTA})
 
 
+def _tulis(hasil: pd.DataFrame, berkas: Path) -> None:
+    """Rasio harga ditulis dalam persen bulat: harga kelipatan Rp50, jadi rasio yang teliti membuka harga aslinya."""
+    # + 0 mengubah -0.0 menjadi 0.0
+    hasil.assign(**{k: hasil[k].round(2) + 0 for k in RASIO_HARGA}).to_csv(berkas, index=False)
+
+
 def _baca_tabel(data, sampai=None) -> pd.DataFrame:
     raya = pd.read_csv(Path(__file__).with_name("hari_raya.csv"), parse_dates=["tanggal"])
     # dipotong SEBELUM apa pun dihitung
@@ -99,7 +106,7 @@ def latihan(folder="hasil", data="data/harga.csv") -> None:
              "lawan_tenang": terbaik(["selalu", "kalender"], tenang)}
 
     folder.mkdir(exist_ok=True)
-    hasil.to_csv(folder / "latihan.csv", index=False)
+    _tulis(hasil, folder / "latihan.csv")
     (folder / "kunci.json").write_text(json.dumps(kunci, indent=2, allow_nan=False) + "\n")
 
     for bagian, isi in (("semua hari", berlabel), ("hari tenang", tenang)):
@@ -117,7 +124,7 @@ def ujian(folder="hasil", data="data/harga.csv") -> None:
         raise SystemExit(f"{folder}/ujian.csv sudah ada: ujian hanya boleh dijalankan sekali")
     ambang = json.loads((folder / "kunci.json").read_text())["ambang"]
     hasil = _skor_semua(_baca_tabel(data), AWAL_UJI, AKHIR_UJI)
-    _beri_siaga(hasil, ambang).to_csv(folder / "ujian.csv", index=False)
+    _tulis(_beri_siaga(hasil, ambang), folder / "ujian.csv")
     print(f"Ujian selesai: {len(hasil)} hari ditulis ke {folder}/ujian.csv")
 
 

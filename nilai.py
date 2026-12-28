@@ -136,7 +136,7 @@ def nilai_ujian(ujian: pd.DataFrame, kunci: dict, harga: pd.DataFrame,
 
     episode = tangkap(cari_episode(u["label"], wajar, u["tenang"]), siaga)
     hari_lonjakan = u.loc[u["label"] == 1, "kenaikan"]
-    episode["kenaikan"] = [100 * hari_lonjakan.loc[mulai:].iloc[:hari].max()
+    episode["kenaikan"] = [round(100 * hari_lonjakan.loc[mulai:].iloc[:hari].max())
                            for mulai, hari in zip(episode["mulai"], episode["hari"])]
     episode = episode[["mulai", "tiba", "hari", "ada_tenang", "kenaikan", "tertangkap", "sempat"]]
 
@@ -155,8 +155,7 @@ def nilai_ujian(ujian: pd.DataFrame, kunci: dict, harga: pd.DataFrame,
     diam = {busuk: simulasi(periode, siaga & False, busuk) for busuk in BUSUK}
 
     def hemat(biaya):
-        return {f"{busuk:.0%}": {"rupiah": diam[busuk] - biaya(busuk),
-                                 "persen": 100 * (diam[busuk] - biaya(busuk)) / diam[busuk]}
+        return {f"{busuk:.0%}": {"persen": 100 * (diam[busuk] - biaya(busuk)) / diam[busuk]}
                 for busuk in BUSUK}
 
     ringkasan["hemat"] = {p: hemat(lambda b: simulasi(periode, u[f"siaga_{p}"], b)) for p in peserta}

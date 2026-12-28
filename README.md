@@ -6,7 +6,7 @@ Lonjakan berarti harga naik minimal 20% dalam 5 hari kerja ke depan. Model belaj
 
 ## Dua kesimpulan
 
-1. **Bisa memperingatkan seminggu sebelumnya: belum cukup data.** Jawabannya ditentukan di hari tenang, yaitu saat harga berubah paling banyak 5% dalam 5 hari terakhir. Hanya 7 kejadian lonjakan yang punya hari tenang, kurang dari batas 8 yang ditetapkan sebelum model dilatih. Di hari tenang, 9 dari 31 peringatan model benar, dan 9 dari 16 hari lonjakan tertangkap.
+1. **Bisa memperingatkan seminggu sebelumnya: belum cukup data.** Jawabannya ditentukan di hari tenang, yaitu saat harga berubah paling banyak 5% dalam 5 hari terakhir. Hanya 7 kejadian lonjakan yang punya hari tenang, kurang dari batas 8 yang sudah ada di kode sebelum datanya diambil (commit "Tambah penilaian, episode, dan simulasi warung"). Di hari tenang, 9 dari 31 peringatan model benar, dan 9 dari 16 hari lonjakan tertangkap.
 2. **Menguntungkan warung: tidak.** Dalam simulasi, mengikuti model 1,1%, 3,0%, dan 7,5% lebih mahal daripada belanja harian, kalau cabai simpanan yang busuk 5%, 10%, dan 20%.
 
 ## Hasil di semua hari ujian
@@ -20,10 +20,10 @@ F1 adalah skor 0 sampai 1 yang hanya tinggi kalau peringatannya sering benar dan
 | Selalu memperingatkan | 76 dari 511 | 76 dari 76 | 0,259 | 8,6% lebih mahal |
 
 - **Model belum terbukti lebih baik daripada aturan sederhana.** Selisih F1-nya 0,060, tetapi rentang 90%-nya dari -0,035 sampai 0,159, jadi menyentuh nol.
-- **Banyak yang terlewat.** Dari 14 kejadian lonjakan, 6 mendapat peringatan, 5 di antaranya masih sempat dipakai belanja, dan 8 terlewat.
+- **Banyak yang terlewat.** Dari 14 kejadian lonjakan, 6 mendapat peringatan, 5 di antaranya masih sempat dipakai belanja, dan 8 terlewat. Satu yang diperingatkan, 2 Januari 2025, sebenarnya ujung lonjakan dari Desember 2024. Tanpa itu: 13 kejadian, 5 diperingatkan, 4 sempat, 8 terlewat.
 - **Sebagian besar peringatan datang setelah harga naik.** Pada 105 dari 162 peringatan, harga sudah naik minimal 7% dalam 5 hari terakhir.
 
-Pilihan model dan batas peringatannya dikunci dulu dari data sampai 2024 (`hasil/kunci.json`, commit `690a302`). Setelah itu ujian 2025-2026 dijalankan satu kali (commit `28af003`), tanpa penyetelan ulang.
+Pilihan model dan batas peringatannya dikunci dulu dari data sampai 2024 (`hasil/kunci.json`, commit "Kunci ambang dan model utama dari data sampai 2024"). Setelah itu ujian 2025-2026 dijalankan satu kali (commit "Tambah hasil ujian akhir 2025-2026"), tanpa penyetelan ulang.
 
 Grafik, semua peserta, dan pembahasan tiap kejadian ada di [laporan.ipynb](laporan.ipynb).
 
@@ -37,6 +37,7 @@ Buka `demo/index.html` di browser, pilih tanggal, lalu lihat apa kata model hari
 
 - Kebutuhan warung 1 kg per hari dan cabai busuk 10% adalah asumsi, bukan hasil survei.
 - Harganya rata-rata provinsi, bukan harga di satu pasar.
+- Sejak 2023 semua hari Senin sampai Jumat punya harga, termasuk hari libur, sedangkan pada 2017-2022 ada 10-18 hari kosong per tahun. Pada 40 dari 511 hari ujian, lebih dari 80% provinsi mengulang harga hari sebelumnya, mungkin hanya salinan saat libur (dugaan). Kalau benar, 5 hari kerja di masa ujian berisi lebih sedikit hari pasar daripada di data lama.
 - Bank Indonesia mungkin mengubah harga lama setelah terbit. Ini belum diperiksa.
 - Ringkasan data 2017-2026 sudah terlihat saat project ini dirancang, walaupun skor 2025-2026 belum dihitung.
 - Data provinsi lain memberi model lebih banyak contoh sekaligus bahan tebakan tambahan. Pengaruh keduanya tidak dipisah.
@@ -58,13 +59,16 @@ SSL_CERT_FILE="$(.venv/bin/python -m certifi)" .venv/bin/python ambil_data.py
 .venv/bin/python latih.py latihan   # memilih model dan batas peringatan, menulis ulang hasil/kunci.json
 .venv/bin/python nilai.py           # menghitung skor dan simulasi dari hasil/ujian.csv
 .venv/bin/python buat_demo.py       # menulis data halaman putar ulang
+.venv/bin/jupyter nbconvert --to notebook --execute --inplace laporan.ipynb   # mengulang laporan
 ```
+
+Setelah `latih.py latihan`, periksa `git diff hasil/`. Kalau `kunci.json` berubah karena Bank Indonesia mengubah harga lama, hasil ujian yang tersimpan tidak cocok lagi dengan kunci itu.
 
 Perintah ujiannya, `latih.py ujian`, menolak dijalankan lagi karena `hasil/ujian.csv` sudah ada. Ini disengaja, supaya ujian tidak diulang sampai hasilnya bagus.
 
 ## Sumber data
 
-Harga berasal dari PIHPS Nasional, Bank Indonesia (`https://www.bi.go.id/hargapangan`). Syarat penggunaannya tidak ditemukan, dan situsnya mencantumkan "Semua Hak Dilindungi". Karena itu harga mentah tidak diunggah.
+Harga berasal dari PIHPS Nasional, Bank Indonesia (`https://www.bi.go.id/hargapangan`). Syarat penggunaannya tidak ditemukan, dan situsnya mencantumkan "Semua Hak Dilindungi". Karena itu harga mentah tidak diunggah, dan perubahan harga harian di `hasil/` dibulatkan ke persen.
 
 ## English summary
 
