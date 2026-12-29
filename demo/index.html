@@ -13,86 +13,156 @@
 @media (prefers-color-scheme: dark) {
   :root { --latar: #0a0a0a; --teks: #f2f0ea; --redup: #8a8a85; --garis: #262624; --aksen: #d6ff3f; --awas: #ff6b57; }
 }
+@font-face { font-family: Anton; src: url(anton.woff2) format("woff2"); font-display: swap; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 body {
   background: var(--latar); color: var(--teks);
   font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-main { max-width: 37rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
-h1 { font-size: 1.25rem; line-height: 1.35; font-weight: 600; text-wrap: balance; }
+main { max-width: 37rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+section { display: grid; gap: 1.75rem; }
+section + section { margin-top: 2rem; padding-top: 1.75rem; border-top: 1px solid var(--garis); }
+h1 { font-size: 1.375rem; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
+p { text-wrap: pretty; }
+.redup { color: var(--redup); }
+.awas { color: var(--awas); }
+.aksen { color: var(--aksen); }
+.kecil { font-size: .9375rem; }
+.tebal { font-weight: 600; }
+.asal { margin: .75rem 0; }
+svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-.asal { margin-top: .5rem; text-wrap: balance; }
-
-.pilih { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: .75rem 2rem; }
-.baris { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.pilih { display: grid; gap: 1rem; align-content: start; }
+.baris { display: grid; gap: .5rem; justify-items: start; }
+.tombol { display: flex; flex-wrap: wrap; gap: .5rem; }
 input, button {
   min-height: 2.75rem; padding: 0 .875rem; font: inherit; color: inherit;
   background: transparent; border: 1px solid var(--redup); border-radius: 4px;
 }
 button { cursor: pointer; }
 button:hover, input:hover { border-color: var(--teks); }
-button[aria-pressed="true"] { border-color: var(--teks); box-shadow: inset 0 0 0 1px var(--teks); }
+button[aria-pressed="true"] { border-color: var(--teks); box-shadow: inset 0 0 0 1px var(--teks); font-weight: 600; }
 :focus-visible { outline: 3px solid var(--aksen); outline-offset: 3px; }
 
-.status { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--garis); }
-.redup { color: var(--redup); }
-.besar { font-size: clamp(2rem, 1.3rem + 3vw, 2.75rem); line-height: 1.12; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
-.status .besar { margin: .5rem 0 1.25rem; }
-.awas { color: var(--awas); }
-.saran { margin-top: 1rem; font-weight: 600; }
-
-#lihat { margin-top: 1.75rem; padding: 0 1.25rem; font-weight: 600; background: var(--aksen); border-color: var(--aksen); color: var(--latar); }
+.besar { font: 400 clamp(2.25rem, 11.7vw, 4.5rem)/1.2 Anton, Impact, sans-serif; text-wrap: balance; }
+.lambang { display: block; margin: 1rem 0 .75rem; font-size: 2.25rem; }
+.saran { margin-top: 1rem; font-size: 1.1875rem; font-weight: 600; }
+#lihat { display: flex; align-items: center; gap: .5rem; margin-top: 1.75rem; padding: 0 1.25rem; font-weight: 600; background: var(--aksen); border-color: var(--aksen); color: var(--latar); }
+#lihat svg { font-size: 1.25rem; }
 #lihat[aria-expanded="true"] { background: transparent; color: var(--teks); border-color: var(--redup); }
-#hasil .besar { padding-top: 1.75rem; animation: muncul .35s ease-out; }
+#lihat[aria-expanded="true"] svg { rotate: 180deg; }
+.kejadian { display: flex; gap: .75rem; padding-top: 1.75rem; font-size: clamp(1.75rem, 9vw, 2.75rem); animation: muncul .35s ease-out; }
+.kejadian svg { font-size: .85em; margin-top: .18em; }
 @keyframes muncul { from { opacity: 0; transform: translateY(.5rem); } }
-@media (prefers-reduced-motion: reduce) { #hasil .besar { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .kejadian { animation: none; } }
 .batasan { margin-top: 1.75rem; }
 
-.ringkasan { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--garis); }
-.ringkasan p { text-wrap: pretty; }
-.ringkasan p + p { margin-top: .75rem; }
+.graf {
+  --skala: 22.5rem; position: relative; display: flex; justify-content: flex-end; align-items: flex-end;
+  min-height: calc(var(--ambang) * var(--skala) + 1rem); margin: 1rem 0 .375rem 2.25rem; padding-top: 1.75rem;
+  border-bottom: 1px solid var(--redup);
+}
+.hari { position: relative; flex: 0 0 calc(100% / 11); align-self: stretch; display: flex; justify-content: center; align-items: flex-end; }
+.hari i { width: min(1.5rem, 78%); height: calc(var(--p) * var(--skala)); background: var(--redup); border-radius: 4px 4px 0 0; }
+.hari.merah i { background: var(--awas); }
+.hari b { position: absolute; z-index: 1; bottom: calc(var(--p) * var(--skala) + 2px); background: var(--latar); font-size: .875rem; line-height: 1.1; font-weight: 600; white-space: nowrap; translate: .25rem 0; }
+.batas { position: absolute; left: 0; right: 0; bottom: calc(var(--ambang) * var(--skala)); border-top: 1.5px dashed var(--redup); pointer-events: none; }
+.batas span { position: absolute; right: calc(100% + .375rem); top: 0; translate: 0 -50%; }
+.sumbu { display: flex; justify-content: space-between; margin: 0 0 1rem 2.25rem; }
+
+.banding { margin-top: 1.25rem; }
+.banding p { display: flex; justify-content: space-between; }
+.banding div { height: .75rem; margin-top: .375rem; border-radius: 0 4px 4px 0; overflow: hidden; background: color-mix(in srgb, var(--redup) 35%, transparent); }
+.banding i { display: block; height: 100%; background: var(--teks); border-radius: 0 4px 4px 0; }
+.hari i, .banding div, .banding i { forced-color-adjust: none; }
+.jarak { margin-top: .75rem; }
+.jauh { margin-top: 1.25rem; }
+
+@media (min-width: 56rem) {
+  main { max-width: 72.5rem; padding-block: 4rem; }
+  section { grid-template-columns: 7fr 6fr; gap: clamp(3rem, 5.5vw, 5rem); }
+  section + section { margin-top: 3rem; padding-top: 2.5rem; }
+  h1 { font-size: 1.875rem; line-height: 1.27; }
+  .pilih { gap: .75rem; }
+  .baris { grid-template-columns: 6.25rem 1fr; align-items: center; }
+  .besar { font-size: clamp(2.75rem, 5vw, 4.5rem); }
+  .kejadian { gap: 1rem; font-size: clamp(2rem, 3vw, 2.75rem); }
+  .lambang { font-size: 3rem; }
+  .saran { font-size: 1.375rem; }
+  .graf { --skala: 27.5rem; }
+  .hari b { translate: none; }
+}
 </style>
 </head>
 <body>
+<svg hidden>
+  <symbol id="i-awas" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-kurang" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-cek" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-silang" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+</svg>
 <main>
-  <h1>Bisakah lonjakan harga cabai diperingatkan seminggu sebelumnya?</h1>
-  <p class="redup asal">Cabai rawit merah di pasar tradisional, rata-rata Provinsi Jawa Timur.</p>
-  <p id="jawaban"></p>
-
-  <div class="pilih">
-    <div class="baris">
-      <label for="tanggal">Pilih tanggal:</label>
-      <input type="date" id="tanggal">
+  <section>
+    <div>
+      <h1>Bisakah lonjakan harga cabai diperingatkan seminggu sebelumnya?</h1>
+      <p class="redup asal">Cabai rawit merah di pasar tradisional, <span style="white-space: nowrap">rata-rata</span> Provinsi Jawa Timur.</p>
+      <p id="jawaban"></p>
     </div>
-    <div class="baris" role="group" aria-labelledby="label-contoh">
-      <span id="label-contoh">Contoh:</span>
-      <button type="button" data-contoh="benar">Benar</button>
-      <button type="button" data-contoh="salah">Salah</button>
-      <button type="button" data-contoh="terlewat">Terlewat</button>
+    <div class="pilih">
+      <div class="baris">
+        <label for="tanggal">Pilih tanggal:</label>
+        <input type="date" id="tanggal">
+      </div>
+      <div class="baris" role="group" aria-labelledby="label-contoh">
+        <span id="label-contoh">Contoh:</span>
+        <div class="tombol">
+          <button type="button" data-contoh="benar">Benar</button>
+          <button type="button" data-contoh="salah">Salah</button>
+          <button type="button" data-contoh="terlewat">Terlewat</button>
+        </div>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <div class="status" aria-live="polite" aria-atomic="true">
-    <p class="redup" id="hari"></p>
-    <p class="besar" id="siaga"></p>
-    <p id="lima"></p>
-    <p id="peluang"></p>
-    <p class="redup" id="ambang"></p>
-    <p class="saran" id="saran"></p>
-  </div>
+  <section>
+    <div>
+      <div aria-live="polite" aria-atomic="true">
+        <p class="redup" id="hari"></p>
+        <div id="status">
+          <svg class="lambang" aria-hidden="true"><use id="lambang"/></svg>
+          <p class="besar" id="siaga"></p>
+        </div>
+        <p class="saran" id="saran"></p>
+      </div>
+      <button type="button" id="lihat" aria-expanded="false" aria-controls="hasil">Lihat yang terjadi
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div id="hasil" aria-live="polite"></div>
+      <p class="redup batasan">Harga ini rata-rata provinsi, bukan harga di satu pasar. Model bisa salah.</p>
+    </div>
+    <div>
+      <p class="tebal" id="peluang" aria-live="polite"></p>
+      <p class="redup kecil">Satu batang satu hari. Batang merah: model memperingatkan.</p>
+      <div class="graf" id="graf" role="img"></div>
+      <p class="sumbu kecil" aria-hidden="true"><span class="redup" id="awal"></span><span class="tebal" id="akhir"></span></p>
+      <p id="lima" aria-live="polite"></p>
+      <p class="redup" id="ambang"></p>
+    </div>
+  </section>
 
-  <button type="button" id="lihat" aria-expanded="false" aria-controls="hasil">Lihat yang terjadi</button>
-  <div id="hasil" aria-live="polite"></div>
-  <p class="redup batasan">Harga ini rata-rata provinsi, bukan harga di satu pasar. Model bisa salah.</p>
-
-  <div class="ringkasan">
-    <p id="skor"></p>
-    <p id="aturan"></p>
-    <p id="putusan"></p>
-    <p id="hemat"></p>
-    <p class="redup">Sumber: PIHPS Nasional, Bank Indonesia</p>
-  </div>
+  <section>
+    <div>
+      <p class="tebal">Peringatan benar, 2025-2026</p>
+      <div class="banding" id="skor-model"></div>
+      <div class="banding" id="skor-aturan"></div>
+      <p class="redup kecil jauh" id="aturan"></p>
+    </div>
+    <div>
+      <p class="tebal" id="putusan"></p>
+      <p class="jarak" id="hemat"></p>
+      <p class="redup kecil jauh">Sumber: PIHPS Nasional, Bank Indonesia</p>
+    </div>
+  </section>
 </main>
 
 <script src="data.js"></script>
@@ -103,6 +173,9 @@ const tulis = (id, teks) => { el(id).textContent = teks; };
 const angka = (x, desimal) => x.toLocaleString("id-ID", { minimumFractionDigits: desimal, maximumFractionDigits: desimal });
 const tanggalPanjang = iso => new Date(iso + "T00:00:00Z")
   .toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const tanggalPendek = iso => new Date(iso + "T00:00:00Z")
+  .toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
+const buat = (tag, kelas, teks = "") => Object.assign(document.createElement(tag), { className: kelas, textContent: teks });
 
 const AMBANG = Math.round(D.ambang * 100);
 
@@ -134,10 +207,30 @@ function buka(ya) {
   el("lihat").setAttribute("aria-expanded", ya);
   el("hasil").replaceChildren();
   if (!ya) return;
-  const p = document.createElement("p");
-  p.className = "besar";
-  p.textContent = kejadian(hari);
+  const tepat = hari.s === hari.y;
+  const p = buat("p", "besar kejadian");
+  p.innerHTML = `<svg class="${tepat ? "aksen" : "awas"}" aria-hidden="true"><use href="#i-${tepat ? "cek" : "silang"}"/></svg>`;
+  p.append(buat("span", "", kejadian(hari)));
   el("hasil").append(p);
+}
+
+// Hari yang dipilih selalu batang paling kanan, jadi hari sesudahnya tidak bocor.
+function gambarGrafik() {
+  const i = D.hari.indexOf(hari), jendela = D.hari.slice(Math.max(0, i - 10), i + 1);
+  const batang = jendela.map(h => {
+    const b = buat("span", h.s ? "hari merah" : "hari");
+    b.style.setProperty("--p", h.p);
+    b.title = `${tanggalPanjang(h.t)}: ${peluang(h)}`;
+    b.append(buat("i", ""));
+    return b;
+  });
+  batang.at(-1).append(buat("b", "", peluang(hari)));
+  const batas = buat("div", "batas");
+  batas.append(buat("span", "redup kecil", AMBANG + "%"));
+  el("graf").replaceChildren(...batang, batas);
+  el("graf").setAttribute("aria-label", `Kemungkinan naik per hari: ${batang.map(b => b.title).join("; ")}. Batas peringatan ${AMBANG}%.`);
+  tulis("awal", jendela.length === 11 ? tanggalPendek(jendela[0].t) : "");
+  tulis("akhir", tanggalPendek(hari.t));
 }
 
 function tampil(t) {
@@ -147,12 +240,14 @@ function tampil(t) {
   tulis("hari", hari.t === t ? tanggalPanjang(t)
     : `Tidak ada data pada ${tanggalPanjang(t)}. Menampilkan ${tanggalPanjang(hari.t)}.`);
   tulis("siaga", hari.s ? "PERINGATAN: harga berisiko melonjak" : "Tidak ada peringatan");
-  el("siaga").classList.toggle("awas", hari.s === 1);
+  el("status").classList.toggle("awas", hari.s === 1);
+  el("lambang").setAttribute("href", hari.s ? "#i-awas" : "#i-kurang");
   tulis("lima", `Lima hari terakhir: ${lima(hari.l)}`);
   tulis("peluang", `Kemungkinan naik 20% atau lebih: ${peluang(hari)}`);
   tulis("saran", hari.s ? "Saran: besok beli kebutuhan seminggu" : "Saran: belanja seperti biasa");
   for (const b of document.querySelectorAll("[data-contoh]"))
     b.setAttribute("aria-pressed", D.contoh[b.dataset.contoh] === t);
+  gambarGrafik();
   buka(false);
 }
 
@@ -176,10 +271,17 @@ tulis("jawaban", {
   "kalah": "Tidak, dalam ujian 2025-2026.",
   "belum cukup data": "Belum bisa disimpulkan: kejadian lonjakannya terlalu sedikit.",
 }[D.putusan_tenang]);
+el("graf").style.setProperty("--ambang", D.ambang);
 tulis("ambang", `Model memperingatkan mulai dari ${AMBANG}%.`);
-tulis("skor", `Selama 2025-2026: ${D.model.benar} dari ${D.model.peringatan} peringatan benar. ` +
-  `Aturan sederhana: ${D.aturan.benar} dari ${D.aturan.peringatan}.`);
-tulis("aturan", `Aturan sederhana memperingatkan kalau harga sudah naik minimal ${persen(D.ambang_aturan)} dalam 5 hari terakhir.`);
+for (const [id, nama, { benar, peringatan }] of [["skor-model", "Model", D.model], ["skor-aturan", "Aturan sederhana", D.aturan]]) {
+  const teks = buat("p", ""), semua = buat("div", ""), isi = buat("i", "");
+  teks.append(buat("span", "", nama), " ", buat("span", "", `${benar} dari ${peringatan}`));
+  semua.style.width = peringatan / Math.max(D.model.peringatan, D.aturan.peringatan) * 100 + "%";
+  isi.style.width = benar / peringatan * 100 + "%";
+  semua.append(isi);
+  el(id).append(teks, semua);
+}
+tulis("aturan", `Aturan sederhana memperingatkan kalau harga sudah naik minimal ${persen(D.ambang_aturan)} dalam 5\u00a0hari terakhir.`);
 tulis("putusan", {
   "belum terbukti": "Model belum terbukti lebih baik dari aturan sederhana.",
   "lebih baik": "Model lebih baik dari aturan sederhana.",

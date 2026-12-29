@@ -31,7 +31,7 @@ Grafik, semua peserta, dan pembahasan tiap kejadian ada di [laporan.ipynb](lapor
 
 Buka [halaman putar ulang](https://alfadiazzz.github.io/peringatan-harga-cabai/demo/), pilih tanggal, lalu lihat apa kata model hari itu dan apa yang terjadi sesudahnya. Gambar ini contoh peringatan yang benar; secara keseluruhan 119 dari 162 peringatan salah.
 
-<img src="demo/halaman.png" width="480" alt="Halaman putar ulang untuk satu tanggal ujian: peringatan model, peluang lonjakan, saran belanja, kejadian sesudahnya, dan ringkasan hasil 2025-2026">
+<img src="demo/halaman.png" width="760" alt="Halaman putar ulang untuk satu tanggal ujian: peringatan model, grafik peluang lonjakan, saran belanja, kejadian sesudahnya, dan ringkasan hasil 2025-2026">
 
 ## Batasan
 
